@@ -4,12 +4,17 @@ The references in this skill are development notes. Select the relevant market a
 
 ## Choose an appropriate source
 
-- Use the [official link index](official-index.md) to find public function pages. The [US API index](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/member) and [domestic futures index](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/member) cover different markets; do not construct other market URLs by analogy.
+- Use the [official link index](official-index.md) to find public function pages. The [US API index](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/member), [domestic futures index](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/member) and [overseas futures index](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/member) cover different markets. Follow each index to the relevant API page.
 - Check the [official release page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/version) and installed package version when compatibility matters. A package release, a website description and an observed runtime result are separate evidence.
 - Treat SDK implementation observations as version-specific. Use supported interfaces in generated application code; private caches or internal components do not become supported integration points because their implementation was inspected.
 - Application state models, UI/UX patterns and engineering-partner prompts are design references. The executable practical cases use synthetic events and do not establish broker behavior.
 
 Only publish source identifiers, quotations and examples that are suitable for public sharing. Do not attach private source metadata to public skill content.
+
+## Official baseline checked on 2026-12-02
+
+- SDK 2.1.3 (2026-11-17) lists domestic futures data and backtesting plus overseas futures and options trading and accounting. See [domestic futures data](data-and-backtest.md#domestic-futures-data) and [overseas futures](overseas-futures.md).
+- SDK 2.1.4 (2026-11-28) changes the U.S. sub-brokerage buying-power query. The [official announcement](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/announcements), [API page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/accountStatement) and [PyPI wheel](https://pypi.org/project/kgisuperpy/2.1.4/) support the [migration notes](us-stocks.md#whole-account-buying-power). Static wheel inspection covers the Python signature and handling of the response.
 
 ## Resolve an affected contract
 

@@ -2,7 +2,7 @@
 name: kgi-superpy-tw
 description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery; compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows; not for unrelated UI design, general broker rankings, or strategy profitability advice.
 metadata:
-  version: "1.38.2"
+  version: "1.38.3"
 ---
 
 # KGI SuperPy API
@@ -69,6 +69,8 @@ Use these as situational judgment, not a mandatory checklist, persona impersonat
 - Keep documented behavior, document contradictions, version-specific runtime evidence and user-confirmed experience separate. The one-day account-processing observation remains in [session](references/session.md). For a current/latest claim, verify the official source and installed version.
 
 ## Documentation baseline
+
+Revision `1.38.3` refreshes the official references for SDK 2.1.3 and 2.1.4. Read [US accounting](references/us-stocks.md#whole-account-buying-power) before migrating `PositionDetailReport`, and use the documented [domestic futures data/backtest](references/data-and-backtest.md#domestic-futures-data) and [overseas trading/account](references/overseas-futures.md) pages for their respective markets. The official pages and public wheel source were checked without importing the SDK or calling a broker.
 
 Revision `1.38.2` documents the same-day scope of U.S. `SubAccount.OrderReport()`, how to preserve unknown rejection reasons, and where to check previously saved records for older orders. Taiwan guidance covers available daily-data APIs, an example 08:00 refresh policy, retries by resource, current credit limits, and reconciliation by order and execution identity. It identifies SDK 2.1.2 credit enums and the evidence needed before converting processed whole-lot quote quantities.
 

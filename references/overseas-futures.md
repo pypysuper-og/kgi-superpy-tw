@@ -1,19 +1,19 @@
 # Overseas futures and options
 
-Target-SDK integration notes for `OvfutOrder` and `OvfutAccount`. A public overseas API index has not been verified here; confirm the affected interface and account eligibility with KGI before relying on these notes. Follow [source verification](source-verification.md) rather than inferring an official public contract from this reference.
+KGI lists overseas futures and options trading and accounting in [SDK 2.1.3](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/version). Start from the [public overseas API index](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/member), which links the session, `OvfutOrder` and `OvfutAccount` pages. Verify account eligibility and the target version before implementation.
 
 ## Selection, contracts and create inputs
 
-`api.set_OvfutAccount(account)` initializes `api.OvfutOrder` and `api.OvfutAccount`. Query `api.OvfutOrder.contract("df")` or `contract("dic")` (default dictionary). Contract fields include `Exchange`, `ComID`, `ComTyp`, `DecimalLength`, `SPPoint`, `Tick`, `SPTick`, `Currency`, `ContractValue`, `PMultiplier`, `PriceFlag`. Read actual tick/contract terms; don't assume stock tick rules or universal price scaling.
+`api.set_OvfutAccount(account)` initializes `api.OvfutOrder` and `api.OvfutAccount`. The [contract catalog](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderContract) shows `api.OvfutOrder.contract("df")` or `contract("dic")` (default dictionary). Contract fields include `Exchange`, `ComID`, `ComTyp`, `DecimalLength`, `SPPoint`, `Tick`, `SPTick`, `Currency`, `ContractValue`, `PMultiplier`, `PriceFlag`. Read actual tick/contract terms; don't assume stock tick rules or universal price scaling.
 
-Register `api.OvfutOrder.set_event(callback)` before an authorized order. The callback takes one Event. Create inputs:
+Register `api.OvfutOrder.set_event(callback)` before an authorized order. The callback takes one Event. See the [official create page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderCreate) for examples and parameters.
 
 | Parameter | Contract |
 | --- | --- |
 | `exchange` | Required str: exchange code |
 | `action`, `com_id`, `cp`, `com_ym` | Required first leg: action, product ID, option/futures type, contract year-month |
 | `cp` | `kgi.CP.CallOption`, `PutOption`, `Futures` |
-| `strike_price` | First-leg strike string; verify the accepted value for a futures contract |
+| `strike_price` | First-leg strike. The parameter table says string; the futures example uses an empty string and the option example uses a number. Confirm the target SDK and product before normalizing strikes. |
 | `action2`, `com_id2`, `cp2`, `com_ym2`, `strike_price2` | Second-leg fields for a complex/spread order; preserve all supplied leg identities |
 | `qty` | Required int: contracts |
 | `price` | Required numeric price; confirm how the target SDK handles it when `price_type=MKT` |
@@ -50,7 +50,7 @@ For two legs confirm the second-leg inputs, including its own action and month; 
 | `OvfutOrder.get_deals()` | Deals grouped by symbol |
 | `OvfutOrder.set_event(callback)` | Tasks NewOrder, UpdatePrice, UpdateQty, CancelOrder, Deal |
 
-**Identifier ambiguity:** the update/cancel parameter table says `order_id`, but examples pass a value matching the displayed operation sequence rather than the success event's order number. Preserve both `Order.order_id` and `Operation.nid`/`Event.seqno`; resolve the accepted identifier with the target public interface/provider before sending a live change. Never try both or substitute one on an empty response.
+**Identifier ambiguity:** the [update](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderUpdate) and [cancel](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderCancel) parameter tables say `order_id`; their examples use the displayed operation sequence. The 2.1.4 wheel checks the supplied key in its active trade map, which is separate from the reported order number it reads from the matched Trade. Preserve both `Order.order_id` and `Operation.nid`/`Event.seqno`; resolve the accepted identifier with the target public interface/provider before sending a live change. Never try both or substitute one on an empty response.
 
 `Trade` contains order, order_status and operations. `Order.market` / `Event.market` is the exchange; `symbol` is a structured `kgi.Symbol` with action, com_id, cp, com_ym, strike_price; a spread also has `symbol2` in examples/events. Preserve the structure and leg direction. Event quantity/price become fill quantity/price for `Task.Deal`.
 
@@ -64,4 +64,4 @@ Call on `api.OvfutAccount`: `PositionSum()`, `PositionDetail()`, `COVER()`, `COV
 
 `OrderFunc`: O=new, C=cancel, M=modify; these differ from both domestic futures and Taiwan stocks. Returned `TimeInForce` includes G=GTC, but the create table lists only ROD/IOC/FOK; report decoding does not prove a GTC create input is supported. Retain `FCM` and original sequence in reconciliation; do not infer private gateway calls from returned fields.
 
-No dedicated overseas quote or historical-data facade has been verified here. `FutQuote` and raw TAIFEX workflows concern domestic futures. Do not invent `OvfutQuote`, `OvfutData` or route overseas symbols through domestic quotes without additional interface confirmation.
+The checked overseas index covers trading and accounting. For quotes and data, `FutQuote` and raw TAIFEX workflows concern domestic futures. Do not invent `OvfutQuote`, `OvfutData` or route overseas symbols through domestic quotes without additional interface confirmation.

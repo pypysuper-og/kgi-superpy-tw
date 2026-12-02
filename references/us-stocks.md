@@ -60,7 +60,7 @@ Use `api.SubAccount` after selecting the intended sub-brokerage account. Validat
 | --- | --- | --- |
 | `StockPositionReport()` | None | `symbol`, `symbol_name`, `market`, `currency`, `settle_currency`, `Qty`, `buyqty`, `market_price`, `close_date` |
 | `DeliveryReport()` | None | `CustomerId`, `BS`, `TradeCurrency`, `SettleCurrency`, `Symbol`, signed `TotalAmt`, `Commission`, `CustodyFee`, `OtherFee` |
-| `PositionDetailReport(currency)` | Currency string; omission queries all | `currency`, `balance_twd`, `pp1`–`pp5`, `pp6_twd`, `pp7_twd`, `pp8_twd` |
+| `PositionDetailReport` | Version-specific market/currency inputs | See [whole-account buying power](#whole-account-buying-power) for the 2.1.4 schema and legacy migration |
 | `OrderReport()` | None | `seqnum`, `orig_seqnum`, `orderno`, `qty`, `replace_qty`, `price`, `replace_price`, `order_err_code`, `order_err_msg`, `sales_status`, `sales_status_code`, `exe_qty`, `exe_status_code` |
 | `ExecReport()` | None | `orderno`, `symbol`, `trade_date`, `trade_type`, `exe_qty`, `exe_avg_price`, `exe_price`, `trade_currency`, `settle_currency` |
 
@@ -69,3 +69,16 @@ Use `api.SubAccount` after selecting the intended sub-brokerage account. Validat
 Note the distinct spellings `org_seqnum` (order/event) and `orig_seqnum` (account report). Report `exe_status_code` is 0=unfilled, 1=partial, 2=filled; `sales_status_code` is 0=reserved, 1=forwarding, 2=accepted, 3=failed, 4=expired, 5=voided, 6=invalid, 7=processing, 8=sent to trading desk, 9=processing failed, 10=upstream processing. Preserve source values alongside any application mapping.
 
 Validate the units and meaning of `Qty` and `settle_currency` against the target SDK and actual return schema before calculations; field names alone do not establish them.
+
+### Whole-account buying power
+
+The [2026-11-28 KGI announcement](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/announcements) directs callers of the [whole-account position detail API](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/accountStatement) to upgrade to 2.1.4. After selecting the intended sub-brokerage account, the documented U.S. query is `api.SubAccount.PositionDetailReport("US", "USD")`.
+
+| Version | Input contract | Result schema |
+| --- | --- | --- |
+| 2.1.2 and 2.1.3 public wheels | `PositionDetailReport(currency="USD")`. The first positional argument is currency. | Legacy balance and `pp*` fields, including `balance_twd` |
+| 2.1.4 official page and public wheel | Official table labels the first parameter `CountryID`. The Python implementation takes `market="US", currency="USD"`. Use the documented positional pair or the verified Python keywords for this version. | `customer_id`, `customer_name`, `currency`, `bank_adj_amount` (bank cash available), `currentflexible` (spot credit limit), `currentpp` (funds in transit), `buying_power` (available balance) |
+
+Update single-positional-argument callers and the result reader together. In 2.1.4, `PositionDetailReport("USD")` binds `"USD"` to market. The official USD example shows both USD and TWD response rows. Read the returned `currency` for each amount and select the intended row before using `buying_power`. Keep the earlier schema version-specific and avoid assuming a one-to-one mapping from its `pp*` fields.
+
+In the 2.1.4 wheel, a missing reply or a reported error returns `None`; an empty successful detail can return an empty DataFrame, and numeric coercion can produce missing values. Preserve these as distinct from a confirmed zero balance. Redact customer identifiers from logs or examples. These observations come from the public wheel and documentation, without a broker query.

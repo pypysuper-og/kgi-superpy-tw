@@ -136,9 +136,9 @@ Verify whether the target `USData.get_snapshots` signature accepts varargs or a 
 
 ## Domestic futures data
 
-Use `api.Data`, not an invented `FutData`. Catalog entries include `期貨商品基本資訊`, `台指期日K`, `台指期週K`, `台指期月K`, and their `(夜盤)` versions. The K datasets take a futures symbol/alias. `取得台指近日盤歷史分K` and `取得台指近夜盤歷史分K` take minutes (1/3/5/15/30/60).
+KGI lists domestic futures data and backtesting in [SDK 2.1.3](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/version). Use [`api.Data.get_table()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/getTable) and [`api.Data.get(table, *args)`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/getData). Catalog entries include `期貨商品基本資訊`, `台指期日K`, `台指期週K`, `台指期月K`, and their `(夜盤)` versions. The K datasets take a futures symbol/alias. `取得台指近日盤歷史分K` and `取得台指近夜盤歷史分K` take minutes (1/3/5/15/30/60).
 
-Distinguish continuous/nearby historical series from a specific tradable expiry. No futures MSMP or overseas-futures dataset facade has been verified here; do not construct one by analogy.
+Distinguish continuous/nearby historical series from a specific tradable expiry. The [domestic futures backtest guide](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/backtest) demonstrates `api.backtest` with day/night bars and settlement-day exits. Treat its session alignment and exit rule as example choices. The parameter table still describes stock quantity, tax and fee conventions. Check contract size, price multiplier, costs and settlement against the intended futures model before interpreting P&L. No futures MSMP or overseas-futures dataset facade has been verified here; do not construct one by analogy.
 
 ## Expected update times
 
