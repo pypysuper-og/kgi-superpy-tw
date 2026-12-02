@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e" alt="MIT 授權"></a>
-  <img src="https://img.shields.io/badge/Skill-1.38.0-0891b2" alt="Skill 版本 1.38.0">
+  <a href="https://github.com/pypysuper-og/kgi-superpy-tw/releases"><img src="https://img.shields.io/badge/Releases-GitHub-0891b2" alt="發行紀錄"></a>
   <img src="https://img.shields.io/badge/社群貢獻-非官方-475569" alt="非官方社群貢獻">
   <img src="https://img.shields.io/badge/README-繁體中文-0f766e" alt="繁體中文 README">
 </p>
@@ -179,9 +179,8 @@ python -m pip install kgisuperpy
 
 README 與使用情境採繁體中文；部分技術參考採英文，保留 API 拼字與欄位名稱，方便助手查閱及程式對照。你仍可要求助手全程以繁體中文解釋。
 
-## 版本與使用邊界
+## 使用邊界
 
-- **Skill 版本：`1.38.3`。** 對照 SDK 2.1.4 的[美股整戶部位與購買力查詢](references/us-stocks.md#whole-account-buying-power)，接上 2.1.3 的[國內期貨數據與回測](references/data-and-backtest.md#domestic-futures-data)與[海外期權交易及帳務](references/overseas-futures.md)。Skill 與 SDK 的版本及查證範圍見 [來源與驗證](references/source-verification.md)。
 - **文件整理不等於實機相容性保證。** 參考文件中的歷史觀察有其版本與條件；要判斷目前行為，仍需核對官方資訊與你的安裝環境。
 - **正式登入與交易需要明確授權。** 登入的授權不包含下單；不因模擬環境不可用就改連正式環境。結果未知時先查核，不盲目重送。
 - **這是開發輔助，不提供投資建議或獲利承諾。** 自動交易與本機 OCO 的行為、失效條件及監控責任，須由實際應用清楚定義與驗證。
