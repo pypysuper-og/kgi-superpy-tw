@@ -113,6 +113,13 @@ raise_fall = kgi.SWQuote_raise_fall_remarks(data.raise_fall_remarks)
 
 Check raw status codes against the target SDK and the public event page.
 
+### Monitoring cadence and execution evidence
+
+- Maintain the latest valid trade and book independently for each symbol and market session. A book update can arrive between trades, and a quiet symbol can remain subscribed. Keep its last valid data and display the source time or time since its last update.
+- Avoid default seconds-level requirements for a new trade, a new book, their timestamps to match, or a historical anchor in a narrow window. For monitoring and relative rankings, use the latest valid data and the last eligible observation at or before the comparison time. Show partial results as they become available. Add an age requirement only when it protects a specific decision and reflects the feed and product.
+- Require evidence for the effect. For a breakout order, distinguish a newly received, eligible trade crossing the level from an unchanged cached price, an out-of-order update, or replay of delayed data. Keep delayed data visible with its original timestamp. Verify session, lot mode, matching flags and the current connection before using data to submit an order.
+- Record exchange/source time, callback arrival time and consumer processing time. Compare source-to-callback delay with callback-to-consumer lag and check actual packet coverage, dropped counts and trade/book validity. This identifies the stage that is falling behind even when subscriptions are acknowledged. Treat the SDK's delay field as a separate measurement and verify its semantics before using it.
+
 ## Connection and subscription limits
 
 The public [Taiwan membership page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/member), checked on 2026-11-13, lists:

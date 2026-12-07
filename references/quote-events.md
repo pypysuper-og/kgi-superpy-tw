@@ -57,6 +57,14 @@ Do not interpret SW007 solely as network-channel exhaustion; its detailed append
 
 Processed `Event.event_code.DISCONNECTED` or raw `SWEvent.status_code.SW_DISCONNECTED` can inform recovery handling. Check SDK automatic-reconnect events and ownership before adding application recovery; a disconnect event does not establish lossless replay or require an additional reconnect loop.
 
+### Connection health and symbol activity
+
+Use heartbeat and timeout events from the facade that exposes them. The public processed `Quote` event example includes `HEARTBEAT_TIMEOUT`. The public raw `SWQuote` event example documents connection, login and subscription events. For a raw feed, an application-level receive heartbeat can combine that event state, subscription readback and the latest callback across the watchlist. Label it as receipt-based and show source lag separately. [Processed events](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSetEvent) · [Raw events](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/swQuoteSetEvent)
+
+Keep the subscribed count independent from the count of symbols ready for a strategy signal. Handle individual silence as an advisory during the expected session. For a liquid stock, a minute without an update can be a reasonable starting point for attention, depending on the market and product. Drive recovery from transport failure evidence.
+
+### Recovery and backpressure
+
 If implementing recovery, keep desired subscriptions separately from the currently reported subscriptions, including market, mode, odd-lot flag and K-bar period. Reconcile after reconnect using that facade's `get_subscriptions()`. Use one recovery owner with an explicit attempt/deadline budget; stop on manual disconnect, permission/credential problems, exhausted retry budget or subscription quota. Do not create multiple sessions to bypass quota.
 
 Keep callbacks short: enqueue work, track callback failures/backpressure, and surface dropped data. Connection restored is not proof all subscriptions or missing ticks were recovered. Reconcile actual payload arrival and timestamps. A quote recovery must not replay trading orders.
