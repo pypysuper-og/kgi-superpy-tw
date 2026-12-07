@@ -141,7 +141,7 @@ api.logout()
 
 ## Disconnect callback
 
-For a local Web application, read [the application pattern](web-oco-application.md) for actor-owned login, redacted progress output, inventory confirmation, and logout followed by server shutdown. SDK `api.logout()` alone does not stop a Web server; the linked design is application behavior, not an additional KGI API.
+The [local web OCO case](web-oco-application.md) shows one way to coordinate login, output redaction, inventory confirmation, and shutdown. In applications that run a server, manage its lifecycle separately from the SDK's `api.logout()`.
 
 ```python
 def re_login():
@@ -150,7 +150,7 @@ def re_login():
 api.set_disconnect_cb(re_login)
 ```
 
-The callback receives no documented argument. The official example calls `api.login()` on the existing instance. This example only restores the trading login; it does not prove that quote subscriptions, callbacks, polling or strategy evaluation have resumed. For a continuously running application, follow [whole-workflow recovery](trading-uiux.md): restore the exact account and required data flows, reconcile orders/fills and holdings, then resume previously enabled monitoring under the existing product/user authorization. A previously agreed automatic resume should not require another confirmation when the checks agree. Preserve manual stops and remaining limits; never replay unknown orders. Apply capped exponential backoff and an explicit stop on logout/shutdown; a user-requested persistent mode may retry without an attempt limit. Report login, data readiness and monitoring recovery separately.
+The callback receives no documented argument. The official example calls `api.login()` on the existing instance. Verify the restored account and any quote subscriptions, callbacks, or polling that the application relies on. A data-only consumer may only need its feed to resume. A trading workflow may also need to reconcile orders, fills, or holdings before it can resume effects. Follow the selected [recovery policy](trading-uiux.md) and existing authorization for waiting, manual resume, or automatic resume. Preserve manual stops and limits, and reconcile orders with an unknown outcome before any further order action. Track login, data readiness, and effect eligibility separately where they apply.
 
 ## Official pages
 

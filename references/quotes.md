@@ -21,9 +21,6 @@ api.Quote.set_cb_event(event_callback)
 
 api.Quote.subscribe_tick("2330", odd_lot=False)
 keys = api.Quote.get_subscriptions()
-if keys:
-    api.Quote.unsubscribe(keys[0])
-api.Quote.unsubscribe_all()
 ```
 
 `set_cb_event` receives connection, subscription, timeout, backpressure, callback, and reconnect events. Check status codes against the target SDK and the public event page.
@@ -42,11 +39,11 @@ The official `subscribe_kbar` stock example does not establish index support. Fo
 
 ### Keep Taiwan whole-lot and intraday odd-lot data separate
 
-Use `subscribe_tick(symbol, odd_lot=True)` for an intraday odd-lot position and `odd_lot=False` for a whole-lot position. Key subscriptions, cached quotes and strategy/card lookups by both the symbol and trading mode. A missing or stale odd-lot quote must not fall back to the whole-lot quote or snapshot, and the reverse also applies. Changing the product currently selected in the UI must not change existing strategies' quote sources.
+Use `subscribe_tick(symbol, odd_lot=True)` for intraday odd-lot quotes and `odd_lot=False` for whole-lot quotes. Key subscriptions and cached quotes by both symbol and lot mode. Keep the expected stream's absence or staleness visible and route each consumer to its configured stream.
 
-Keep the strategy's trading mode through entry, monitoring, reminders, exit and restart. Intraday odd-lot exits use `kgi.OddLot.Odd`; whole-lot exits use `kgi.OddLot.Common`, with the corresponding quantity unit. The subscription flag is a boolean while the order flag is an enum; see [orders](orders.md). Do not infer one from the other by passing the same raw value to both APIs. Validate allowed price/time-in-force combinations separately; market-specific execution policy is not determined by UI selection alone.
+When the same lot mode governs a trigger and an exit, pair the configured feed with `kgi.OddLot.Odd` or `kgi.OddLot.Common` and the corresponding quantity unit. The subscription flag is a boolean and the order flag is an enum. Use the explicit argument for each interface. Confirm the eligibility and data requirements of any supported cross-mode exit separately. See [orders](orders.md).
 
-An active strategy card should show its own mode's price and source time, with waiting, indicative/simulated or stale data clearly distinguished. The [OCO case](web-oco-application.md) illustrates this separation; other strategies retain their own trigger and execution rules.
+In a display or report, label quote mode, source time, and whether data is pending, indicative, simulated, or stale when those distinctions matter. The [OCO case](web-oco-application.md) illustrates one use of separate streams.
 
 ## US and domestic futures processed quotes
 
@@ -62,7 +59,7 @@ An active strategy card should show its own mode's price and source time, with w
 
 `USQuote` setters: `set_cb_tick`, `set_cb_bidask`, `set_cb_kbar`, `set_cb_event`. `FutQuote` setters: `set_cb_tick`, `set_cb_bidask`, `set_cb_event`; no futures `subscribe_kbar` or `set_cb_kbar` established here. A combined subscription does not establish a processed `set_cb_all` method. Do not invent it.
 
-All three processed facades have `get_subscriptions()`, `unsubscribe(key)`, `unsubscribe_all()`. Use keys read from the same instance; never assume a symbol alone is a key. Examples:
+All three processed facades have `get_subscriptions()`, `unsubscribe(key)`, and `unsubscribe_all()`. Use the exact key returned by the same instance after its consumers release the subscription. Reserve `unsubscribe_all()` for an operation that intentionally removes every subscription from that instance, such as shutting down a dedicated quote session.
 
 | Market | Example keys (illustrative; use actual returned values) |
 | --- | --- |
@@ -76,15 +73,14 @@ All three processed facades have `get_subscriptions()`, `unsubscribe(key)`, `uns
 
 Raw subscriptions deliver incremental `SWMarketData` to one data callback; the subscribe call itself does not return that object.
 
+For raw subscription cleanup, use the exact raw key for a subscription being released, or `unsubscribe_all()` when intentionally clearing that instance.
+
 ```python
 api.SWQuote.set_cb(raw_callback)
 api.SWQuote.set_event(event_callback)
 api.SWQuote.subscribe("2330", odd=False)
 
 keys = api.SWQuote.get_subscriptions()
-if keys:
-    api.SWQuote.unsubscribe(keys[0])
-api.SWQuote.unsubscribe_all()
 ```
 
 `SWMarketData.data_type` identifies the updated group:
@@ -113,11 +109,11 @@ raise_fall = kgi.SWQuote_raise_fall_remarks(data.raise_fall_remarks)
 
 Check raw status codes against the target SDK and the public event page.
 
-### Monitoring cadence and execution evidence
+## Monitoring cadence and execution evidence
 
 - Maintain the latest valid trade and book independently for each symbol and market session. A book update can arrive between trades, and a quiet symbol can remain subscribed. Keep its last valid data and display the source time or time since its last update.
-- Avoid default seconds-level requirements for a new trade, a new book, their timestamps to match, or a historical anchor in a narrow window. For monitoring and relative rankings, use the latest valid data and the last eligible observation at or before the comparison time. Show partial results as they become available. Add an age requirement only when it protects a specific decision and reflects the feed and product.
-- Require evidence for the effect. For a breakout order, distinguish a newly received, eligible trade crossing the level from an unchanged cached price, an out-of-order update, or replay of delayed data. Keep delayed data visible with its original timestamp. Verify session, lot mode, matching flags and the current connection before using data to submit an order.
+- Monitoring and relative rankings can show the latest eligible observation or the last eligible observation at or before the comparison time. Include timestamps and partial coverage. For decisions that depend on current prices or synchronized sources, set freshness and timestamp-skew bounds appropriate to those inputs and the decision.
+- For example, a rule defined to act on a new trade crossing a level needs the new eligible trade and its ordering. A delayed or cached trade can still be displayed with its source time. Before an order, verify the relevant session, lot mode, matching flags, and connection state against the execution rule.
 - Record exchange/source time, callback arrival time and consumer processing time. Compare source-to-callback delay with callback-to-consumer lag and check actual packet coverage, dropped counts and trade/book validity. This identifies the stage that is falling behind even when subscriptions are acknowledged. Treat the SDK's delay field as a separate measurement and verify its semantics before using it.
 
 ## Connection and subscription limits

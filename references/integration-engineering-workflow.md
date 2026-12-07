@@ -88,10 +88,11 @@ condition for any blocked effect. Keep the recipient's document free of private
 paths, account data and internal planning shorthand. Preserve existing README
 positioning and source ownership when updating the skill itself.
 
-When Windows execution or packaging changes, inspect the actual loaded native
-payloads and applicable signing evidence. Source tests and a valid launcher
-signature do not establish Smart App Control acceptance. Keep local diagnostics
-separate from purchases, trust-policy changes, installation or reboot authority.
+When a delivery claim depends on Windows native loading or application-control
+policy, inspect the affected payloads and applicable signing evidence. Verify
+Smart App Control behavior at the relevant runtime when the claim requires it.
+Keep local diagnostics separate from authority to purchase, install, change trust
+policy or reboot.
 
 When one core has multiple enabled consumers, verify the declared compatibility
 and state-custody contract for those consumers. Do not assume one successful UI

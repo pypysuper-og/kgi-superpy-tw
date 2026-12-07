@@ -51,7 +51,7 @@
 | 跨市場時沿用錯誤假設 | 分開整理帳號選擇、數量單位、委託識別與改撤單語意 |
 | 發生問題，只剩一句「送單失敗」 | 提供操作關聯、狀態追蹤、敏感資訊遮蔽與診斷順序的設計參考 |
 | 功能各自正常，串起來卻接不上 | 追查 API 資料取得、更新與使用端，再以狀態機釐清模組互動與恢復 |
-| 畫面資訊很多，卻不知道現在能做什麼 | 從網格與泡泡介面的演進，整理資訊分層、操作回饋與監控視圖的 UIUX 思路 |
+| 畫面資訊很多，卻不知道現在能做什麼 | 依使用情境整理資訊層級、操作回饋與監控視圖 |
 
 與 AI 協作時，也多一份**實務工程夥伴**的思考：從需求與資料能力盤點，到除錯、驗證、恢復與交付，提醒助手檢查功能目的、必要假設及真正使用的流程，按情境選用工具與其他工程 skills。策略與取捨仍由你決定；實際程式仍需依你的 SDK 版本與環境驗證。
 
@@ -132,7 +132,7 @@ python -m pip install kgisuperpy
 
 ```text
 請使用 $kgi-superpy-tw，改善我的台股部位監控介面。
-保留現有策略，參考泡泡與列表的設計，呈現部位、出場條件與監控狀態。
+保留現有策略，依介面的用途安排摘要與明細，清楚呈現部位、出場條件與監控狀態。
 先用假資料走過實際操作，檢查畫面與狀態是否一致，不連線券商。
 ```
 
@@ -171,8 +171,8 @@ python -m pip install kgisuperpy
 | 美股、國內期權、海外期權 | [美股複委託](references/us-stocks.md) · [國內期權](references/domestic-futures.md) · [海外期權](references/overseas-futures.md) |
 | 行情訂閱、回呼、錯誤與恢復 | [行情](references/quotes.md) · [行情事件](references/quote-events.md) |
 | 當日商品資料、更新重試與回測 | [當日資料與操作檢查](references/taiwan-daily-rules.md) · [資料與回測](references/data-and-backtest.md) |
-| 本機交易工具與可追查紀錄 | [Web OCO 設計參考](references/web-oco-application.md) · [診斷與支援](references/diagnostics-support.md) |
-| 實務案例、狀態機與模組互動 | [串接開發實務](references/practical-development.md) · [狀態與模組協作](references/application-state-models.md) |
+| 操作追查與支援 | [診斷與支援](references/diagnostics-support.md) |
+| 實務案例、狀態機與模組互動 | [串接開發實務](references/practical-development.md) · [狀態與模組協作](references/application-state-models.md) · [本機 Web OCO 案例](references/web-oco-application.md) |
 | 交易介面與設計取捨 | [交易 UIUX 指南](references/trading-uiux.md) · [前端演進](references/frontend-evolution.md) |
 | 與 AI 釐清需求、除錯、驗證與交付 | [實務工程夥伴](references/human-agent-development.md) · [串接工程工作流](references/integration-engineering-workflow.md) |
 | 來源查證與適用範圍 | [來源與驗證](references/source-verification.md) · [官方連結索引](references/official-index.md) |

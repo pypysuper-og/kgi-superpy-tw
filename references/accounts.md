@@ -1,6 +1,8 @@
-# Account query API
+# Taiwan securities account query API
 
 `api.Account` is initialized after `api.set_Account(account)`. Most results are pandas-style tables; `SettleAmtTrial` examples return grouped `Detail1`/`Detail2` results. Confirm the target version through the public [account links](official-index.md#account).
+
+For other markets, use the corresponding account interface and report schema. See [US sub-brokerage](us-stocks.md#accounting), [domestic futures and options](domestic-futures.md#accounting), and [overseas futures and options](overseas-futures.md#accounting).
 
 | Method | Inputs | Purpose |
 | --- | --- | --- |
