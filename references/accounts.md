@@ -28,7 +28,7 @@ Key schema groups:
 - Settlement: trade and settlement dates, currency, receivable/payable amounts, trial/final marker.
 - P/L and statements: trade date/type, symbol, quantity, price, amount, fee, tax, financing values, net amount, net P/L.
 - Order report: `OrderNo`, `StockID`, `Side`, `Price`, `Qty`, `OrdLot`, `OrderFunc`, `OrdClass`, times, `ErrCode`, `ErrMsg`.
-- Execution report: `OrderNo`, `StockID`, `Side`, `Price`, `DealQty`, class/lot/time fields, cumulative quantity.
+- Execution report: `OrderNo`, `MarketNo` / `MarketNoN`, `StockID`, `Side`, `Price`, `DealQty`, class/lot/time fields, cumulative quantity.
 
 ## Query modes and precise field meanings
 
@@ -40,7 +40,8 @@ Key schema groups:
 - `OrderReport.OrderFunc`: I=new, C=quantity change, M=price change, D=cancel. `OrdLot`: 0=regular, 2=fixed price, 1=after-hours odd lot, 3=block, 4=intraday odd lot. These are report codes, not direct enum values.
 - Reconciliation fields include `OrderNo`, `TradeDate`, `CNT`, `CNTN`, `BeforeQty`, `AfterQty`, `BeforeQtyN`, `AfterQtyN`, `ClientOrderTime`, `ClientOrderTimeN`, `ReportTime`, `ReportTimeN`, `ErrCode`, `ErrMsg`. `PriceFlagN`: 1=market, 2=limit.
 - Empty reports, missing IDs and timeouts remain distinct from confirmed rejection. Do not infer a full order lifecycle from one report row.
-- Match each execution to its own `OrderNo` within the selected account, broker branch, trading day, market and lot mode. Preserve `MarketNoN` as the market execution identifier, including leading zeros as returned. Keep `CNTN` and callback operation sequences as separate fields. Verify symbol, side, class and cumulative quantity against the order and leave missing or conflicting identities unresolved. Retain the original executions when deriving FIFO positions. [Identity and position guards](taiwan-daily-rules.md#identity-and-effects)
+- Match executions to their orders by `OrderNo` and deduplicate them by the market execution ID within the account, branch, trading day, market and lot mode. [Execution report identity](taiwan-daily-rules.md#execution-report-identity)
+- Derive the supported intraday margin/short offset remainder from confirmed same-day executions. Read working orders before submitting against that remainder. [Credit day trading](taiwan-daily-rules.md#credit-day-trade)
 
 ## Official schema pages
 

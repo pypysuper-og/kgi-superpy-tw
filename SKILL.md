@@ -2,7 +2,7 @@
 name: kgi-superpy-tw
 description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery; compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows; not for unrelated UI design, general broker rankings, or strategy profitability advice.
 metadata:
-  version: "1.38.3"
+  version: "1.38.4"
 ---
 
 # KGI SuperPy API
@@ -30,13 +30,13 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 - Frontend design choices and their evolution across grid and position-monitoring examples: [frontend evolution](references/frontend-evolution.md), alongside the existing UX contracts. Use it for progressive disclosure, asynchronous progress, bubble/list projections, recovery messages and isolated original-UI demonstrations.
 - Choosing replay boundaries, interpreting synthetic versus live evidence, or evaluating skill changes: [testing and replay](references/testing-and-replay.md). The first edition includes offline teaching models and a fixed decision benchmark; neither certifies a trading application.
 - Correlated operation/result logs, hidden-launch diagnostics, support bundles and agent troubleshooting: [diagnostics and support](references/diagnostics-support.md).
-- Taiwan acknowledgement latency, pending-only diagnosis and SDK logging: [order lifecycle](references/order-lifecycle.md). Historical cases and field mappings are Taiwan-specific.
+- Taiwan acknowledgement latency, pending-only diagnosis and SDK logging: [order lifecycle](references/order-lifecycle.md). For identical partial fills or duplicate Deal callbacks, use [execution report identity](references/taiwan-daily-rules.md#execution-report-identity).
 - US sub-brokerage missing identifiers, empty cache states, rejection scenarios, automatic/manual reconciliation, fill-time quality, settlement changes, cancellation confirmation and explicit user retries: [US order diagnostics](references/us-order-diagnostics.md). Distinguish callback, SDK cache, broker reports and the application's ledger; read this reference for callback-driven Trade updates, the same-day OrderReport scope and freshness limits.
 - Quote methods, payloads, subscription keys and quotas: [quotes](references/quotes.md).
 - Comparing another brokerage API with SuperPy, finding equivalent fields across multiple methods, or turning findings into technical notes: [API comparison and technical notes](references/technical-notes.md). Keep a comparison-only answer in chat; create HTML/PDF when requested. Reference notes use concise, descriptive Traditional Chinese, highlighted Python and official links; HTML flow nodes link to the relevant document sections, with PDF destinations checked after export.
 - Quote event enums, error codes and bounded recovery: [quote events](references/quote-events.md).
 - Historical data, Taiwan index dataset/symbol differences, MSMP conversion, freshness and backtesting: [data and backtest](references/data-and-backtest.md).
-- Taiwan daily product rules and price limits, an application-configured 08:00 refresh, per-resource retries or operation-specific checks: [daily data and operation guards](references/taiwan-daily-rules.md). Use the cache policy for agreed daily metadata and check live quotes and account state separately.
+- Taiwan daily product rules, price limits, an application-configured 08:00 refresh and per-operation checks: [daily data and operation guards](references/taiwan-daily-rules.md). For intraday margin/short offsets and restarting automatic repricing after a short-sale price rejection, read [credit day trading](references/taiwan-daily-rules.md#credit-day-trade) and [short-sale price restrictions](references/taiwan-daily-rules.md#short-sale-price-restriction).
 - Source selection, version-specific evidence and unresolved contracts: [source verification](references/source-verification.md).
 - Original Taiwan website links for refresh: [official index](references/official-index.md).
 

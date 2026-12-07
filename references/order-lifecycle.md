@@ -25,7 +25,8 @@ because keeping a reference alone does not preserve the earlier state.
 | Event/Operation `Failed` | Operation failed; capture `msg` when supplied |
 | `order.order_id` | Officially populated after successful order placement |
 | `order_status.status` | Submitted, Filled, PartFilled, Cancelled or PartFilled_Cancelled; distinct from operation Pending/Success/Failed |
-| `Task.Deal` or `OrderStatus.deals` | Execution evidence; Deal fields are price, quantity, ts and reportseq |
+| `Event(Task.Deal)` | Execution notification with order identity, fill price and quantity. The public event fields have no per-execution market ID |
+| `OrderStatus.deals` | SDK-cached Deal objects. The Trade documentation lists `reportseq`; the inspected 2.1.2 Taiwan wrapper leaves it unset |
 
 Capture operation `nid`, task, status, op_time and msg, and event task, status,
 order_id, seqno, action, symbol, quantity, price, order_cond, time_in_force,
@@ -37,6 +38,12 @@ without converting identifiers to floating point. Do not assume a sequence value
 stays identical across all stages: the official Pending and Success examples show
 different sequences. Preserve all operation IDs and event records. Symbol and
 quantity alone do not identify a particular order.
+
+The Taiwan Event and ExecReport field tables were rechecked on 2026-12-07.
+In the 2.1.2 wrapper, both Deal callback paths use `OrderNo` for `order_id`
+and `CNT` for `seqno`. The callback and `get_deals()` Event lists share this
+identity limit. Use the Event to schedule an ExecReport refresh when a ledger
+needs to distinguish identical partial fills. [Execution report identity](taiwan-daily-rules.md#execution-report-identity)
 
 ## Measuring acknowledgement
 
@@ -60,7 +67,7 @@ quantity alone do not identify a particular order.
 | `api.Account.OrderReport()` | Order records including OrderNo, OrderFunc, CNT/CNTN, TradeDate, ClientOrderTime/ClientOrderTimeN, ReportTime/ReportTimeN, BeforeQty/AfterQty, PriceFlagN, ErrCode and ErrMsg |
 | `api.Order.get_trades(True)` | All tracked trades; documented as dictionary keyed by order_id |
 | `api.Order.get_trades(False)` | Trades still in the market |
-| `api.Account.ExecReport()` | Execution records, order number, filled quantity/price and timestamps |
+| `api.Account.ExecReport()` | Execution rows with `OrderNo`, market execution IDs `MarketNo` and `MarketNoN`, quantity, price and timestamps |
 | `api.Order.get_deals()` | Current-day execution Event lists grouped by symbol |
 
 For a before/after test, preserve a baseline OrderReport and a final report after

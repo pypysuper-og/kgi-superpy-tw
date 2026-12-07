@@ -88,6 +88,8 @@ For a strategy trading Taiwan whole lots or intraday odd lots, retain its tradin
 
 The website documents `MARGIN_DayTrade` and `SHORT_DayTrade` on returned trade objects. Its create-order input list omits both. In SDK 2.1.2, inspection of `OrderCond` and the Python order wrapper found `MARGIN=3`, `SHORT_SELLING=4`, `MARGIN_DayTrade=7` and `SHORT_DayTrade=8`. Verify support on the target SDK version and order route before using classes 7/8. When the application contract calls for those classes, use the exact day-trade enums in the create-order arguments and tracked-order comparisons. Check each report schema's codes independently. Broker acceptance of classes 7/8 remains unverified here. `Action.Sell` is the sell direction. Short-sale semantics also depend on order condition and holdings. [Create-order parameters](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderCreate) · [Trade object](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/tradeObject)
 
+For matching financed buys with short sales, deriving the remaining intraday quantity and handling a broker price rejection, see [credit day trading](taiwan-daily-rules.md#credit-day-trade) and [short-sale price restrictions](taiwan-daily-rules.md#short-sale-price-restriction).
+
 ## Object model
 
 `Trade` contains `order`, `order_status`, and `operations`.
