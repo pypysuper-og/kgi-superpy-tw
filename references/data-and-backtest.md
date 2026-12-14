@@ -48,6 +48,23 @@ Get the exact current catalog via `api.Data.get_table()` before using a dataset 
 | `查詢TOP15主力分點買賣超加總資料(指定起訖日)` | symbol, startDate, endDate |
 | `查詢近100日該分點資料` | symbol, brokerId in catalog format, e.g. `9268 凱基台北` |
 
+### Taiwan sector and stock flow
+
+For a dashboard, check the market, classification, unit, as-of time and requested history for each series. The following are Taiwan SDK 2.1.4 observations and argument checks. Recheck the [Data catalog](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/getTable), the target account's available tables and returned columns before extending them to another environment.
+
+| Requested result | What to check |
+| --- | --- |
+| Sector ranking and trend | The observed `粗產業多(盤中)` and `粗產業空(盤中)` snapshots included `市場別`, `名稱`, `淨流`, `淨比`, `總市值` and `市值漲跌幅`. Keep markets separate and check overlap before combining lists. Record timestamped snapshots for trends. A single snapshot cannot recreate the earlier path. |
+| Constituents | Pass a value from `台股產業對照表` → `指數彙編分類` to `產業個股清單`. A display label or `產業名稱` may denote a broader group. Compare the returned symbol set with the classification before inferring missing coverage from a failed lookup. |
+| Stock volume ratio | `取得個股盤中內外盤-含興櫃` returned volume fields `内盤` and `外盤`. Check the actual spelling, including `内` versus `內`. One possible convention is `100 × outer / (inner + outer)` percent, undefined at zero total. These counts alone cannot determine a cash amount. |
+| Stock net flow | `取得今日即時成交明細(含五檔報價)` takes a symbol. Check the returned trading date, trade sequence, price, incremental size, best bid and ask. A book in the same row does not establish that it preceded the trade. Sector flow and institutional net purchases measure different things. |
+
+**When a quote-based estimate is acceptable.** Align each distinct regular trade to a fresh pre-trade book for the same symbol and lot type. Require valid positive prices and bid below ask. At or above ask, count buyer-initiated value. At or below bid, count seller-initiated value. Keep inside-spread trades, missing sides, invalid placeholders and ambiguous ordering unclassified. Separate auctions and exclude simulated matches. Report unclassified coverage. Verify share versus lot units before multiplying price by size. Sum buyer-initiated value less seller-initiated value per five minutes, then accumulate within the trading day. This is an estimate, with no guarantee of matching another platform.
+
+**Test history separately.** Request a previous trading day and inspect actual row dates. The observed `取得歷史5分K(指定當日)` bars had price and volume without the trade-time book. They cannot recover trade direction. Check for an equivalent historical net series, directional trade values or replayable trades with quotes. If none is available under the target access, disclose that the series starts with local collection. Persist daily results and flag incomplete days. A full month at launch requires prior coverage.
+
+**Reconcile a sample.** Compare unique trade volume and turnover with a same-session snapshot using matched units and scope. For moving totals, query before and after the detail sample or repeat after close. Matching totals alone leave direction and quote ordering unverified. Distinguish a missing field, a denied query, an empty result and a date mismatch.
+
 ### Taiwan indices: dataset and symbol boundaries
 
 The public catalog explicitly lists historical minute bars including the weighted and OTC indices. Its two arguments are `symbol` and `minutes`; `取得歷史分K(指定日期前)` is a different dataset that also takes a date. Do not add a date to the index-history call by analogy.

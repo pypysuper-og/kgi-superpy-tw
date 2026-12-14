@@ -2,7 +2,7 @@
 name: kgi-superpy-tw
 description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery; compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows; not for unrelated UI design, general broker rankings, or strategy profitability advice.
 metadata:
-  version: "1.38.4"
+  version: "1.38.5"
 ---
 
 # KGI SuperPy API
@@ -36,6 +36,7 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 - Comparing another brokerage API with SuperPy, finding equivalent fields across multiple methods, or turning findings into technical notes: [API comparison and technical notes](references/technical-notes.md). Select the requested format, cite official sources, and include examples where they help explain a contract. Verify navigation and destinations when delivering a linked HTML or PDF reference.
 - Quote event enums, error codes and recovery policies: [quote events](references/quote-events.md).
 - Historical data, Taiwan index dataset/symbol differences, MSMP conversion, freshness and backtesting: [data and backtest](references/data-and-backtest.md).
+- For Taiwan sector rankings, constituent heatmaps, 內外盤比 or 個股金流, check [sector and stock flow](references/data-and-backtest.md#taiwan-sector-and-stock-flow) before promising historical coverage or a matching formula.
 - Taiwan daily product rules, price limits, cache refresh policies and per-operation checks: [daily data and operation guards](references/taiwan-daily-rules.md). For intraday margin/short offsets and restarting automatic repricing after a short-sale price rejection, read [credit day trading](references/taiwan-daily-rules.md#credit-day-trade) and [short-sale price restrictions](references/taiwan-daily-rules.md#short-sale-price-restriction).
 - Source selection, version-specific evidence and unresolved contracts: [source verification](references/source-verification.md).
 - Original Taiwan website links for refresh: [official index](references/official-index.md).
