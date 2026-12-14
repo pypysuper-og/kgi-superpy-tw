@@ -166,6 +166,7 @@ python -m pip install kgisuperpy
 | 想了解什麼 | 參考文件 |
 | --- | --- |
 | 安裝、資格、憑證、登入與選帳號 | [Session 與環境](references/session.md) |
+| 雲端部署與 Linux 桌面 | [AWS CLI、Ubuntu、Windows 遠端桌面、憑證與 GTK 介面](references/aws-linux-deployment.md) |
 | 台股下單與帳務 | [委託 API](references/orders.md) · [帳務 API](references/accounts.md) |
 | 方法返回、委託成功、成交的差別 | [委託生命週期與診斷](references/order-lifecycle.md) |
 | 美股、國內期權、海外期權 | [美股複委託](references/us-stocks.md) · [國內期權](references/domestic-futures.md) · [海外期權](references/overseas-futures.md) |

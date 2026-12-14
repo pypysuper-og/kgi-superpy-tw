@@ -1,8 +1,8 @@
 ---
 name: kgi-superpy-tw
-description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery; compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows; not for unrelated UI design, general broker rankings, or strategy profitability advice.
+description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use for SuperPy deployment on AWS EC2 and Ubuntu, Windows RDP via xrdp, Linux CA setup and GTK desktop apps. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery. Compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows. Exclude unrelated UI design, general broker rankings and strategy profitability advice.
 metadata:
-  version: "1.38.5"
+  version: "1.39.0"
 ---
 
 # KGI SuperPy API
@@ -22,6 +22,7 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 
 ## Reference routing
 
+- SuperPy on AWS EC2 or Ubuntu, Windows remote access, Linux certificate setup and GTK/WebKitGTK desktops: [AWS and Linux deployment](references/aws-linux-deployment.md). Separate infrastructure access, CA configuration, broker login, account selection and trading permissions.
 - Installation, eligibility, CA, simulation, login, account selection and logout: [session](references/session.md). For Taiwan startup, usage-flow diagrams or workflow reference notes, read its [Taiwan workflow](references/session.md#tw-workflow): separate account inspection from account selection, account queries from trading callbacks, and normal use from reconnect/logout.
 - Designing or improving a SuperPy interface: [trading application UX](references/trading-uiux.md). Select the patterns the workflow needs, including feedback during operations, clear account and data status, contextual help, relevant audit evidence, and recovery. Preserve the user's strategy, platform and execution policy. A small API script does not need a workbench.
 - Implementing OCO-specific persistent units, inventory reconciliation or reminder behavior in a local Web application: [Web OCO application example](references/web-oco-application.md). Use its design choices within the case's stated scope. For other interfaces, choose relevant patterns from the UX guide.

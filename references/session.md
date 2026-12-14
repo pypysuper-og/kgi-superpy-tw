@@ -42,6 +42,8 @@ flowchart TD
 
 ## Environment contract
 
+For EC2 provisioning, xrdp access from Windows, native library checks and certificate setup under the Linux runtime user, see [AWS and Linux deployment](aws-linux-deployment.md).
+
 - Package: `kgisuperpy`
 - Install command: `python -m pip install kgisuperpy`
 - Python: verify the installed SDK/platform. The [official release page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/version) lists Python 3.14 support for SDK V2.1.2; a release note is not a runtime compatibility test.
