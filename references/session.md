@@ -62,6 +62,27 @@ For EC2 provisioning, xrdp access from Windows, native library checks and certif
 
 Use KGI's current platform-specific certificate setup and environment checks. Certificate installation success is separate from API login success. Do not delete a working certificate without explicit scope and a recoverable replacement.
 
+<a id="windows-ca"></a>
+
+### Windows 登入出現 `CoCreateInstance() fail!` 或「類別未登錄」
+
+已安裝個人交易憑證，仍可能缺少 Python 程序能載入的凱基憑證元件。[回報案例 #1](https://github.com/pypysuper-og/kgi-superpy-tw/issues/1) 在調整 32／64 位元版本後恢復登入。這個錯誤也可能來自元件缺漏或註冊不完整。
+
+1. 在實際執行 SuperPy 的終端機、IDE 或 Notebook 核心執行下列程式。核對解譯器與程序位元數，只在本機查看路徑。
+
+   ```python
+   import struct
+   import sys
+   from importlib.metadata import version
+
+   print(sys.executable, sys.version.split()[0], struct.calcsize("P") * 8, "bit")
+   print("kgisuperpy", version("kgisuperpy"))
+   ```
+
+2. [SuperPy 執行條件](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms)列出 64 位元 Windows 10 以上版本。另請核對 Python 本身。以 [kgisuperpy 2.1.4](https://pypi.org/project/kgisuperpy/2.1.4/#files) 為例，`pushClient/pyTradeCom.py` 依程序位元數選擇交易橋接 DLL，該 wheel 只附 `tradecom_windows_bridge64.dll`。請使用 x64 Python。
+3. 到[凱基憑證中心](https://www.kgi.com.tw/zh-tw/product-overview/invest-with-us/login-voucher)核對「憑證支援元件下載工具」的 Windows 64 位元版及其檢測結果。只有 32 位元工具檢測通過，無法證明 64 位元程序可載入對應元件。[Windows 同一程序內的 DLL 必須匹配程序架構](https://learn.microsoft.com/en-us/windows/win32/winprog64/process-interoperability)。工具、瀏覽器元件和個人憑證要分開確認。
+4. 依官方指引修復後，重開原本的 Python 程序，在原先獲授權的環境確認登入及 CA 訊息。若仍失敗，提供已遮蔽個資的首個錯誤、Windows／Python／SDK 版本和檢測結果給凱基。避免自行註冊來路不明的 DLL 或刪除憑證。
+
 ## Account activation and processing delay
 
 Account activation may be followed by platform account-information processing (帳戶資訊過檔). A reported case required waiting until the next day. Completing the application or local certificate setup does not imply immediate platform account readiness.
@@ -115,6 +136,50 @@ print(accounts)
 `show_account()` is documented as an account query, not as a CA-status method. Do not describe it as an official Boolean login checker.
 
 The official login page states that account login and CA activation provide permission for quotes, historical data, and orders. It does not define quote availability after CA login fails. Do not rely on, promise, or encode quote-without-CA behavior as an official contract; any such runtime observation is version-specific diagnostic evidence only.
+
+<a id="https-token"></a>
+
+### Windows／Conda 的 SSL、Token 與行情初始化
+
+交易 CA 用於交易身分驗證。HTTPS 用戶端另須驗證伺服器的主機名稱和憑證鏈。即使看到「CA 驗證通過」或「API 加載完成」，也要往前看本次啟動的第一個錯誤。
+
+- 若先看到 `SSLCertVerificationError`、`self-signed certificate in certificate chain`，接著「貓頭鷹 token 取得失敗」或「Token無效，停止初始化行情與資料」，先查 HTTPS 信任鏈。後續的 `AttributeError: 'login' object has no attribute 'SWQuote'` 可能只是結果。
+- [2.1.4 wheel](https://pypi.org/project/kgisuperpy/2.1.4/#files) 的 `kgisuperpy/main.py` 中，`login._set_data` 先掛上可用的 `MSMP`、`USMSMP`，Token 為空時會在建立 `SWQuote` 和 `Data` 前返回。外層登入仍可能印出 CA 成功訊息。這是版本限定的原始碼觀察。不要呼叫私有方法補初始化，也不要只憑缺少屬性判定權限或 SDK 支援程度。
+- 若沒有 TLS 錯誤，先依最早的例外、HTTP 狀態或 Token 錯誤查證。若只有屬性缺失，另查 SDK 版本與物件生命週期。
+
+#### 先做不含帳密的 HTTPS 測試
+
+在同一個 Python 環境和網路執行。以下只測公開站台，不呼叫登入或 Token API。若要比對實際服務，請向凱基確認可匿名測試的同主機網址，勿貼入帶有 Token 或查詢參數的網址。
+
+```python
+import requests
+
+for url in ("https://pypi.org/", "https://superpy.kgieworld.com.tw/"):
+    try:
+        with requests.get(url, timeout=(5, 10), allow_redirects=False, stream=True) as response:
+            print(url, "HTTP", response.status_code)
+    except requests.exceptions.SSLError as exc:
+        print(url, "TLS", "CERTIFICATE_VERIFY_FAILED" if "CERTIFICATE_VERIFY_FAILED" in str(exc) else "SSLError")
+    except requests.exceptions.RequestException as exc:
+        print(url, type(exc).__name__)
+```
+
+兩站都出現同類驗證錯誤時，先查本機時間、Conda 環境、CA 清單與代理設定。只有特定主機失敗時，查該主機的憑證鏈與網路路徑。逾時或代理連線錯誤要分開排查。收到 HTTP 回應只代表這次 HTTPS 連線取得回應，公開文件站通過也不能推論 Token 主機通過。
+
+#### 保留憑證驗證，逐項修復與複測
+
+1. [Requests 預設使用 certifi](https://requests.readthedocs.io/en/latest/user/advanced/#ssl-cert-verification)，信任清單可能與 Windows 不同。檢查目前環境的 `python -m pip show requests certifi`、`REQUESTS_CA_BUNDLE`、`CURL_CA_BUNDLE` 及代理設定。勿公開環境變數內容。更新公開根憑證清單未必包含組織內部 CA。
+2. 若有企業 HTTPS 檢查，請由 IT 確認憑證來源、核准的 CA 組合檔或 Windows 信任設定。可在單次測試程序中用 `REQUESTS_CA_BUNDLE` 指定核准的 PEM 組合檔，重跑上例。此設定只適用於會採用它的用戶端。切勿用 `verify=False`、關閉全域驗證或任意匯入未知根憑證。
+3. 若 Windows 已信任正確的憑證鏈，Python 3.10 以上可在同一環境用 `python -m pip install truststore` 評估 [truststore](https://truststore.readthedocs.io/en/latest/#user-guide)。它會影響整個程序。請在全新的應用程式入口或重啟的 Notebook 核心最先執行以下兩行，再匯入 `requests` 或 `kgisuperpy`。不要在共用函式庫匯入時注入。
+
+   ```python
+   import truststore
+   truststore.inject_into_ssl()
+   ```
+
+4. 先重跑 HTTPS 測試，再於已授權的環境重新啟動應用程式。分別確認 Token 取得、所需資料模組初始化、`SWQuote` 建立，以及訂閱後收到目標商品的新行情事件。公開回報只附去識別化的錯誤順序和版本，勿附 Token、憑證、帳密或完整日誌。
+
+[回報案例 #2](https://github.com/pypysuper-og/kgi-superpy-tw/issues/2) 使用 truststore 後確認 Token、MSMP、USMSMP 恢復。該案例未確認企業代理、SDK 版本或實際行情訂閱結果。若 Windows 也不信任該鏈，truststore 仍可能拒絕連線。
 
 ## Market selection
 
