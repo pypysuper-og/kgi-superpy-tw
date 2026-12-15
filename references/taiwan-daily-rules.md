@@ -16,7 +16,51 @@
 
 沿 API、正規化、快取、規則／狀態機、操作前檢查到畫面，確認在哪一步丟失欄位或判為無效。需要交易行事曆、跳動單位、限制的生效區間或分方向交易資格時，逐項找來源並確認適用範圍。[商品目錄](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderContract) · [市場快照](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/getSnapshots) · [資料目錄](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/getTable) · [信用資訊](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderTSECreditInfo)
 
-## 當日商品資料與補查時點
+<a id="contract-refresh"></a>
+## 台股商品檔的 08:00 補查規則
+
+**以台北時間當天 08:00（含）以後實際成功取得的商品檔為準。** 這是本 Skill 對台股 `api.Order.contract('dic')` 與 `'df'` 採用的預設做法。券商並未因此保證每天 08:00 準時發布新檔。若應用另有明確的更新時點，依該約定執行。
+
+[官方商品資訊](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderContract) 的 `update_date` 是上游資料欄位，範例可見帶時分秒的 Timestamp。**不要用它比對今天、前一交易日或選股資料日期來決定商品檔是否夠新。** 即使把格式轉成純日期，仍然回答不了應用程式何時取得這份資料。
+
+| 台北時間與取得紀錄 | 應採取的動作 |
+| --- | --- |
+| 現在是 07:59 | 允許先做不依賴這份資料的工作。等到 08:00 再取得供當日操作使用的商品檔 |
+| 現在已達 08:00，只有昨日、今日 07:59 的資料，或無法確認取得時間 | 重取一次。取得成功後才解除依賴商品檔的等待 |
+| 今天 08:00 整或之後已成功取得，欄位日期仍為昨日 | 可沿用這份商品檔。繼續檢查各商品的代碼、市場和價格 |
+| 讀到舊快取、時鐘異常、取得失敗或回傳空檔 | 不更新成功時間。畫面標明「商品檔待更新」，保留行情錄製，暫停依賴該資料的新操作 |
+
+### 實作方式
+
+1. 以來源、環境、市場與資料種類識別同一份商品檔。將帶時區的 `fetched_at` 和實際取得的內容一起保存。另存 `update_date` 供診斷。切勿採用登入時間、程式重啟時間、檔案修改時間或讀快取時間代替。
+2. 專用程序可將第一次商品檔查詢安排在 08:00 以後，避免提早建立快取。若程序已提早查過，先核對所用 SDK 版本的快取行為。重複呼叫、切換 `dic` 與 `df` 都可能沿用同一份快取。請使用可確認會重新取得資料的方式，無法確認時保留待更新狀態。不要在有未結委託時自動中斷交易連線。
+3. 依商品檔整批補查，合併同時提出的請求。成功取得有效回應才記下時間。即使價格沒變仍可更新成功時間。回應失敗時保留原紀錄，限制重試次數與頻率，避免每個行情回呼都發出查詢。
+4. 取得時間合格後再逐檔檢查。若該操作需要一般有漲跌幅限制股票的價格，核對商品、市場、價格單位與有限數值，確認 `0 < bear_limit < ref_price < bull_limit`。沒有漲跌幅限制或採特殊規則的商品另查適用規則。單檔缺值只阻擋依賴該檔的操作。
+
+以下純函式只判斷取得時間。傳入的 `fetched_at` 必須屬於同一份已確認成功取得的資料。回傳 `fetch` 時仍須實際取回並驗證，不能直接放行。
+
+```python
+from datetime import datetime, timedelta, timezone
+
+TAIPEI = timezone(timedelta(hours=8))
+
+
+def contract_action(now: datetime, fetched_at: datetime | None) -> str:
+    if now.utcoffset() is None:
+        raise ValueError("需要帶時區的目前時間")
+    local = now.astimezone(TAIPEI)
+    cutoff = local.replace(hour=8, minute=0, second=0, microsecond=0)
+    if local < cutoff:
+        return "wait"
+    if fetched_at is None or fetched_at.utcoffset() is None:
+        return "fetch"
+    received = fetched_at.astimezone(TAIPEI)
+    return "reuse" if cutoff <= received <= local else "fetch"
+```
+
+若整批股票同時顯示異常，先比對取得時間、快取來源與判斷條件，再查個別股票。可分開顯示「商品檔取得時間」「商品欄位異常」「等待行情」，讓操作人員知道該補查哪一層。商品檔更新成功不會自動啟用實單。
+
+## 其他當日商品資料與補查時點
 
 依資料用途、所需更新頻率及來源的生效時間決定是否需要固定補查時點。若採盤前補查，以 **Asia/Taipei 當天實際 API 成功取得時間**和設定的時點判斷是否補查。另存來源、資源／商品、上游日期與成功狀態。使用前依該欄位的契約核對交易日、市場、價格與單位。商品目錄的 `update_date` 或成交快照的 `datetime` 只有在來源明確定義為規則有效日時，才用來判斷規則的效期。
 
@@ -31,7 +75,7 @@
 
 在每個資源的快取中記錄成功取得的日期與時間，由這些狀態決定是否補查。共同清單可按來源、版本、資源及本地日分組，商品快照再按市場與商品分項。重啟時，依當日成功取得的紀錄判斷是否沿用快取。
 
-以 08:00 為設定值的流程只是盤前補查範例。已知的處置或暫停區間到點時，可用已取得的有效區間重新判讀。若需要涵蓋日內公告變更，依使用情境另外設定更新方式。上游發布、交易日效力、行情與信用配額各有自己的時間條件。
+上述商品檔的 08:00 預設值不延伸到所有資料。已知的處置或暫停區間到點時，可用已取得的有效區間重新判讀。若需要涵蓋日內公告變更，依使用情境另外設定更新方式。上游發布、交易日效力、行情與信用配額各有自己的時間條件。
 
 ## 失敗逐項重試，保留成功結果
 

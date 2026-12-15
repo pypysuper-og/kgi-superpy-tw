@@ -2,7 +2,7 @@
 name: kgi-superpy-tw
 description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use for SuperPy deployment on AWS EC2 and Ubuntu, Windows RDP via xrdp, Linux CA setup and GTK desktop apps. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery. Compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows. Exclude unrelated UI design, general broker rankings and strategy profitability advice.
 metadata:
-  version: "1.39.1"
+  version: "1.39.2"
 ---
 
 # KGI SuperPy API
@@ -39,6 +39,7 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 - Quote event enums, error codes and recovery policies: [quote events](references/quote-events.md).
 - Historical data, Taiwan index dataset/symbol differences, MSMP conversion, freshness and backtesting: [data and backtest](references/data-and-backtest.md).
 - For Taiwan sector rankings, constituent heatmaps, 內外盤比 or 個股金流, check [sector and stock flow](references/data-and-backtest.md#taiwan-sector-and-stock-flow) before promising historical coverage or a matching formula.
+- Taiwan stock contracts (`Order.contract`, 商品檔): apply the [08:00 Taipei refresh rule](references/taiwan-daily-rules.md#contract-refresh) by default. Check when the application successfully obtained the data. If earlier than 08:00 today or unknown, fetch again at or after the cutoff. Do not reject a symbol for its `update_date` or count a cache hit as a new fetch.
 - Taiwan daily product rules, price limits, cache refresh policies and per-operation checks: [daily data and operation guards](references/taiwan-daily-rules.md). For intraday margin/short offsets and restarting automatic repricing after a short-sale price rejection, read [credit day trading](references/taiwan-daily-rules.md#credit-day-trade) and [short-sale price restrictions](references/taiwan-daily-rules.md#short-sale-price-restriction).
 - Source selection, version-specific evidence and unresolved contracts: [source verification](references/source-verification.md).
 - Original Taiwan website links for refresh: [official index](references/official-index.md).

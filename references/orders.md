@@ -78,6 +78,7 @@ credit = api.Order.TSECreditInfo("2330")
 - `get_deals() -> dict[str, list[Event]]`: deal events grouped by symbol.
 - `get_position()`: position table with quantity buckets, average prices, market price, unrealized P/L, and realized P/L.
 - `contract(type="dic")`: contract dictionary or DataFrame. Fields include symbol/name, market, update date, price limits, reference price, and day-trade status.
+  - **Taiwan stock contract freshness** follows the [08:00 Asia/Taipei acquisition rule](taiwan-daily-rules.md#contract-refresh). Track successful retrieval time separately. A previous-day `update_date` or a timestamp with a time component alone must not disqualify the stock. Preserve market and price checks.
 - `TSECreditInfo(symbol)`: credit and trading-status table; includes `ErrCode` and `ErrMsg`.
 
 ## Input and report boundaries
