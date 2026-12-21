@@ -1,8 +1,8 @@
 ---
 name: kgi-superpy-tw
-description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use for SuperPy deployment on AWS EC2 and Ubuntu, Windows RDP via xrdp, Linux CA setup and GTK desktop apps. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery. Compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows. Exclude unrelated UI design, general broker rankings and strategy profitability advice.
+description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Use for SuperPy deployment on AWS EC2 and Ubuntu, Windows RDP via xrdp, Linux CA setup and GTK desktop apps. Use for 內建校時, quiet markets, quote delay, reconnects, 新單拒單 and 流水號. Use practical cases and engineering guidance for requirements, capability discovery, debugging, verification and delivery. Compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows. Exclude unrelated UI design, general broker rankings and strategy profitability advice.
 metadata:
-  version: "1.39.2"
+  version: "1.39.3"
 ---
 
 # KGI SuperPy API
@@ -22,6 +22,8 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 
 ## Reference routing
 
+- 內建校時, NTP, clock skew, quote age, sleep/resume or OS time changes: [application clock best practices](references/market-clock.md). Keep exchange timestamps, corrected market time, raw receive time and monotonic deadlines distinct. A time check cannot repair a stream gap or confer trading authority.
+
 - SuperPy on AWS EC2 or Ubuntu, Windows remote access, Linux certificate setup and GTK/WebKitGTK desktops: [AWS and Linux deployment](references/aws-linux-deployment.md). Separate infrastructure access, CA configuration, broker login, account selection and trading permissions.
 - Installation, eligibility, CA, simulation, login, account selection and logout: [session](references/session.md). For `CoCreateInstance` or 類別未登錄, check [Windows component bitness](references/session.md#windows-ca). For SSL errors, failed Token retrieval or missing `SWQuote`, trace [HTTPS and quote initialization](references/session.md#https-token).
 - For Taiwan startup, usage-flow diagrams or workflow reference notes, read the [Taiwan workflow](references/session.md#tw-workflow). Separate account inspection from account selection, account queries from trading callbacks, and normal use from reconnect/logout.
@@ -32,7 +34,7 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 - Frontend design choices for trading tools and real-time monitors: [frontend evolution](references/frontend-evolution.md), alongside the existing UX contracts. Use it for progressive disclosure, asynchronous progress, consistent summary and detail views, stable layouts, display update cadence, recovery messages and isolated original-UI demonstrations.
 - Choosing replay boundaries, interpreting synthetic versus live evidence, or evaluating skill changes: [testing and replay](references/testing-and-replay.md). The first edition includes offline teaching models and a fixed decision benchmark; neither certifies a trading application.
 - Correlated operation/result logs, hidden-launch diagnostics, support bundles and agent troubleshooting: [diagnostics and support](references/diagnostics-support.md).
-- Taiwan acknowledgement latency, pending-only diagnosis and SDK logging: [order lifecycle](references/order-lifecycle.md). For identical partial fills or duplicate Deal callbacks, use [execution report identity](references/taiwan-daily-rules.md#execution-report-identity).
+- Taiwan order IDs, acknowledgement latency, pending-only diagnosis and SDK logging: [order lifecycle](references/order-lifecycle.md). For identical partial fills or duplicate Deal callbacks, use [execution report identity](references/taiwan-daily-rules.md#execution-report-identity).
 - US sub-brokerage missing identifiers, empty cache states, rejection scenarios, automatic/manual reconciliation, fill-time quality, settlement changes, cancellation confirmation and explicit user retries: [US order diagnostics](references/us-order-diagnostics.md). Distinguish callback, SDK cache, broker reports and the application's ledger; read this reference for callback-driven Trade updates, the same-day OrderReport scope and freshness limits.
 - Quote methods, payloads, subscription keys and quotas: [quotes](references/quotes.md).
 - Comparing another brokerage API with SuperPy, finding equivalent fields across multiple methods, or turning findings into technical notes: [API comparison and technical notes](references/technical-notes.md). Select the requested format, cite official sources, and include examples where they help explain a contract. Verify navigation and destinations when delivering a linked HTML or PDF reference.
@@ -50,6 +52,8 @@ Answer in the user's language while preserving API spelling and dataset names ex
 
 For material SuperPy design, debugging and acceptance decisions, quietly apply these case-derived prompts within the current work; surface a short suggestion when it changes the next useful action:
 
+- [新單拒絕與成交歸屬](references/cases/tw-rejected-request.md)　用戶端以券商回報可靠為設計前提。按操作和流水號核對請求，按委託書號核對原單。明確被拒的新單未成單，後續另下的委託獨立處理。結果未明、刪改單失敗、回報晚到各自判斷。先驗證交易流程能否發生該衝突，再決定是否需要防護。
+- [行情安靜與時間檢查](references/cases/quiet-market.md)　個股沒有新成交或五檔變化，不能據此判定斷線。分開檢查資料到達延遲、處理延遲與更新間隔。依每個動作實際需要的資料限制操作，保留最後有效值和可接續的歷史。
 - Start from the intended user result and the confirmed missing-data policy. Ask what a guard actually protects and whether its field is direct evidence. Preserve already confirmed fills; when continued observation is part of the agreed job, gate the new effects that depend on missing data. Establish the behavioral change and its existing authority before moving a guard; ask only if a material product or authority decision remains unresolved.
 - When facts conflict with presentation, an effect relies on indirect evidence, or a requested design crosses modules, locate the affected facts, intent, eligibility, effect progress and projection owners. Inspect only the quantities, reservations, time or generations that govern that transition, and preserve the developer's confirmed position/cost policy.
 - Follow the real input-to-result path and its continuation: reconnect must restore monitoring, and an operation demonstration must exercise maintained controls. Validate the cheapest meaningful counterexample and a valid continuation.

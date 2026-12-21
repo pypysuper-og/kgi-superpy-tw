@@ -2,6 +2,8 @@
 
 Use the public links below to verify the affected quote interface. For event enums and recovery, read [quote events](quote-events.md).
 
+For clock skew, elapsed time, delayed quotes or wake recovery, see [application clock best practices](market-clock.md). Keep original source timestamps and measure time since receipt separately.
+
 ## Processed Taiwan `Quote`
 
 Subscription methods do not directly return a quote object; normalized objects arrive through callbacks after subscription. Register the documented type-specific callback first.
@@ -39,7 +41,7 @@ The official `subscribe_kbar` stock example does not establish index support. Fo
 
 ### Keep Taiwan whole-lot and intraday odd-lot data separate
 
-Use `subscribe_tick(symbol, odd_lot=True)` for intraday odd-lot quotes and `odd_lot=False` for whole-lot quotes. Key subscriptions and cached quotes by both symbol and lot mode. Keep the expected stream's absence or staleness visible and route each consumer to its configured stream.
+Use `subscribe_tick(symbol, odd_lot=True)` for intraday odd-lot quotes and `odd_lot=False` for whole-lot quotes. Key subscriptions and cached quotes by both symbol and lot mode. Keep the latest valid observation with its source time. Distinguish an unseen stream, a quiet symbol and a confirmed data gap. Route each consumer to its configured stream.
 
 When the same lot mode governs a trigger and an exit, pair the configured feed with `kgi.OddLot.Odd` or `kgi.OddLot.Common` and the corresponding quantity unit. The subscription flag is a boolean and the order flag is an enum. Use the explicit argument for each interface. Confirm the eligibility and data requirements of any supported cross-mode exit separately. See [orders](orders.md).
 
@@ -110,6 +112,8 @@ raise_fall = kgi.SWQuote_raise_fall_remarks(data.raise_fall_remarks)
 Check raw status codes against the target SDK and the public event page.
 
 ## Monitoring cadence and execution evidence
+
+[個股沒有新行情時的操作判斷](cases/quiet-market.md) covers which inputs a price trigger, an explicitly priced order, a chart and a cancellation actually need.
 
 - Maintain the latest valid trade and book independently for each symbol and market session. A book update can arrive between trades, and a quiet symbol can remain subscribed. Keep its last valid data and display the source time or time since its last update.
 - Monitoring and relative rankings can show the latest eligible observation or the last eligible observation at or before the comparison time. Include timestamps and partial coverage. For decisions that depend on current prices or synchronized sources, set freshness and timestamp-skew bounds appropriate to those inputs and the decision.

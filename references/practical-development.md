@@ -7,6 +7,9 @@
 | 現在要完成什麼 | 讀取材料 |
 | --- | --- |
 | 決定功能由哪些模組管理、狀態如何互動 | [狀態與模組協作](application-state-models.md) |
+| 交易回報看似衝突，新單被拒後同檔又收到成交 | [先用流水號找請求，再用書號找委託](cases/tw-rejected-request.md) |
+| 冷門股沒動、報價延遲或重連後，哪些操作還能繼續 | [區分行情活動、資料時效與連線狀態](cases/quiet-market.md) |
+| 行情時間超前、休眠喚醒或電腦校時後倒數受影響 | [內建校時與行情時序](market-clock.md) |
 | 美股同步返回沒有單號，稍後才收到回報 | [延遲識別與成交入帳](cases/us-delayed-identity.md) |
 | 停損觸發、撤餘單，但又收到進場成交 | [撤單與晚到成交](cases/oco-cancel-late-fill.md) |
 | 外部成交已存在，參考資料卻不可用 | [先觀察入帳，再判斷出場資格](cases/observe-before-eligibility.md) |

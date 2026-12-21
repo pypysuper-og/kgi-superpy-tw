@@ -61,7 +61,7 @@ Processed `Event.event_code.DISCONNECTED` or raw `SWEvent.status_code.SW_DISCONN
 
 Use heartbeat and timeout events from the facade that exposes them. The public processed `Quote` event example includes `HEARTBEAT_TIMEOUT`. The public raw `SWQuote` event example documents connection, login and subscription events. For a raw feed, an application-level receive heartbeat can combine that event state, subscription readback and the latest callback across the watchlist. Label it as receipt-based and show source lag separately. [Processed events](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSetEvent) · [Raw events](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/swQuoteSetEvent)
 
-Keep the subscribed count independent from the count of symbols ready for a strategy signal. Set per-symbol activity advisories from the expected session, data type and observed liquidity. Drive connection recovery from transport failure evidence.
+Keep the subscribed count independent from the count of symbols ready for a strategy signal. A quiet trade stream and an unchanged order book can coexist on a healthy connection. Silence alone warrants no disconnect verdict, blanket warning or automatic reconnect. Check the session, subscription and transport evidence first. Apply [time checks to the affected action](cases/quiet-market.md).
 
 ### Recovery and backpressure
 

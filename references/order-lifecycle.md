@@ -45,6 +45,12 @@ and `CNT` for `seqno`. The callback and `get_deals()` Event lists share this
 identity limit. Use the Event to schedule an ExecReport refresh when a ledger
 needs to distinguish identical partial fills. [Execution report identity](taiwan-daily-rules.md#execution-report-identity)
 
+## Rejected requests and accepted orders
+
+A Taiwan `NewOrder` explicitly rejected by the broker ends that attempt without an exchange order number. Match the operation using `Event.seqno` and `Operation.nid` when available. Preserve the reason even if the request cannot yet be paired. A subsequent successful submission has its own identity. A missing number or a timeout alone leaves the outcome unknown. A failed cancellation or amendment concerns that operation and can leave the accepted order working.
+
+The [request and order example](cases/tw-rejected-request.md) covers the client design assumption, delayed callbacks and a separate order filling after rejection. The [Event](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject) and [Trade](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/tradeObject) field descriptions were checked on 2026-12-21.
+
 ## Measuring acknowledgement
 
 - Record `perf_counter_ns()` immediately before the operation and at method return.

@@ -168,9 +168,9 @@ python -m pip install kgisuperpy
 | 安裝、資格、憑證、登入與選帳號 | [Session 與環境](references/session.md) |
 | 雲端部署與 Linux 桌面 | [AWS CLI、Ubuntu、Windows 遠端桌面、憑證與 GTK 介面](references/aws-linux-deployment.md) |
 | 台股下單與帳務 | [委託 API](references/orders.md) · [帳務 API](references/accounts.md) |
-| 方法返回、委託成功、成交的差別 | [委託生命週期與診斷](references/order-lifecycle.md) |
+| 請求、委託與成交如何核對 | [委託生命週期](references/order-lifecycle.md) · [拒單與流水號](references/cases/tw-rejected-request.md) |
 | 美股、國內期權、海外期權 | [美股複委託](references/us-stocks.md) · [國內期權](references/domestic-futures.md) · [海外期權](references/overseas-futures.md) |
-| 行情訂閱、回呼、錯誤與恢復 | [行情](references/quotes.md) · [行情事件](references/quote-events.md) |
+| 行情訂閱、延遲與恢復 | [行情](references/quotes.md) · [連線事件](references/quote-events.md) · [內建校時](references/market-clock.md) · [個股沒動怎麼判斷](references/cases/quiet-market.md) |
 | 當日商品資料、更新重試與回測 | [當日資料與操作檢查](references/taiwan-daily-rules.md) · [資料與回測](references/data-and-backtest.md) |
 | 操作追查與支援 | [診斷與支援](references/diagnostics-support.md) |
 | 實務案例、狀態機與模組互動 | [串接開發實務](references/practical-development.md) · [狀態與模組協作](references/application-state-models.md) · [本機 Web OCO 案例](references/web-oco-application.md) |
