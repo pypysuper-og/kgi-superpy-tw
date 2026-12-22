@@ -7,6 +7,8 @@
 | 現在要完成什麼 | 讀取材料 |
 | --- | --- |
 | 決定功能由哪些模組管理、狀態如何互動 | [狀態與模組協作](application-state-models.md) |
+| 讓 Agent 使用 SuperPy 工作台，限制能讀、能提案或能執行的範圍 | [應用程式 MCP 設計](agent-mcp-design.md) · [工作區與授權](cases/mcp-authorization-lifecycle.md) |
+| 預覽或本人核准後等不到結果，擔心重送或部位重複入帳 | [慢預覽與結果查回](cases/mcp-delayed-result.md) |
 | 交易回報看似衝突，新單被拒後同檔又收到成交 | [先用流水號找請求，再用書號找委託](cases/tw-rejected-request.md) |
 | 冷門股沒動、報價延遲或重連後，哪些操作還能繼續 | [區分行情活動、資料時效與連線狀態](cases/quiet-market.md) |
 | 行情時間超前、休眠喚醒或電腦校時後倒數受影響 | [內建校時與行情時序](market-clock.md) |
@@ -24,7 +26,7 @@
 
 每個案例都交代使用目的、假設、狀態與責任、事件順序、錯誤模式、處理方式、離線命令及證據限制。範例中的事件與商品全部是合成資料；數量在示範模型邊界已正規化為整數股。正式 SDK adapter 必須另行驗證原始數量、單號、帳戶、交易別與時區。
 
-三個案例的可執行模型在 [practical_cases.py](../examples/practical_cases.py)，反例檢查在 [test_practical_cases.py](../examples/test_practical_cases.py)。它們不匯入 SDK、不連網、不呼叫券商，示範的是應用程式的特定交接點。原工作台的部署與真實券商能力，仍需由各應用版本自己的證據支持。
+單號、撤單與出場條件的可執行模型在 [practical_cases.py](../examples/practical_cases.py)，反例檢查在 [test_practical_cases.py](../examples/test_practical_cases.py)。MCP 的[工作台模型](../examples/mcp_workflow.py)另附[驗收情境](../evals/mcp-design-cases.json)。這些教學模型不匯入 SDK、不連網、不呼叫券商。原工作台的部署與真實券商能力，仍需由各應用版本自己的證據支持。
 
 ## 保留策略差異
 

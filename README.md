@@ -51,6 +51,7 @@
 | 跨市場時沿用錯誤假設 | 分開整理帳號選擇、數量單位、委託識別與改撤單語意 |
 | 發生問題，只剩一句「送單失敗」 | 提供操作關聯、狀態追蹤、敏感資訊遮蔽與診斷順序的設計參考 |
 | 功能各自正常，串起來卻接不上 | 追查 API 資料取得、更新與使用端，再以狀態機釐清模組互動與恢復 |
+| 想讓 AI 幫忙整理工作台，又希望保留決定權 | 限定 MCP 工具能讀取的資料，設計預覽與本人核准流程，逾時後仍能查回結果 |
 | 畫面資訊很多，卻不知道現在能做什麼 | 依使用情境整理資訊層級、操作回饋與監控視圖 |
 
 與 AI 協作時，也多一份**實務工程夥伴**的思考：從需求與資料能力盤點，到除錯、驗證、恢復與交付，提醒助手檢查功能目的、必要假設及真正使用的流程，按情境選用工具與其他工程 skills。策略與取捨仍由你決定；實際程式仍需依你的 SDK 版本與環境驗證。
@@ -136,6 +137,14 @@ python -m pip install kgisuperpy
 先用假資料走過實際操作，檢查畫面與狀態是否一致，不連線券商。
 ```
 
+**讓 Agent 協助操作工作台**
+
+```text
+請使用 $kgi-superpy-tw，替我的 SuperPy 工作台設計 MCP。
+使用者可以先開放功能，等要查持股時再登入。Agent 只能預覽整理方案，不能代我核准。
+用離線案例示範查詢很慢、換帳戶或我先改了設定時，畫面和 Agent 會看到什麼。
+```
+
 **除錯與維護**
 
 ```text
@@ -155,7 +164,7 @@ python -m pip install kgisuperpy
 | 國內期貨／選擇權 | `FutOrder`／`FutAccount`、`FutQuote`、原始行情與歷史資料 | 行情別名與實際交易契約需分開處理 |
 | 海外期貨／選擇權 | `OvfutOrder`／`OvfutAccount`、商品契約與回報 | 此 Skill 尚未建立海外行情／歷史資料介面的文件契約 |
 
-另以美股網格、台股部位監控與 OCO（停損／停利擇一觸發）的開發經驗，整理**狀態與模組協作、UIUX 及人機協作參考**。三個完整實務案例涵蓋單號晚到、撤單後晚到成交，以及資料未齊時如何保留已確認成交，附合成資料的可執行離線範例。這些是應用設計與學習材料，沒有附可直接啟動的交易應用，也不代表券商端提供 OCO 服務。
+美股網格與 Super Powers 的案例示範如何讓 Agent 提出變更、由使用者決定是否套用。其他案例涵蓋美股委託單號晚到、台股部位資料未齊，以及 OCO（停損／停利擇一觸發）撤單途中又收到成交等情境。你可以用合成資料離線練習。這些是應用設計與學習材料，沒有附可直接啟動的交易應用，也不代表券商端提供 OCO 服務。
 
 <a id="references"></a>
 
@@ -175,6 +184,7 @@ python -m pip install kgisuperpy
 | 操作追查與支援 | [診斷與支援](references/diagnostics-support.md) |
 | 實務案例、狀態機與模組互動 | [串接開發實務](references/practical-development.md) · [狀態與模組協作](references/application-state-models.md) · [本機 Web OCO 案例](references/web-oco-application.md) |
 | 交易介面與設計取捨 | [交易 UIUX 指南](references/trading-uiux.md) · [前端演進](references/frontend-evolution.md) |
+| 讓 Agent 連到工作台 | [MCP 設計指南](references/agent-mcp-design.md) · [工作區與授權](references/cases/mcp-authorization-lifecycle.md) · [慢預覽與結果查回](references/cases/mcp-delayed-result.md) |
 | 與 AI 釐清需求、除錯、驗證與交付 | [實務工程夥伴](references/human-agent-development.md) · [串接工程工作流](references/integration-engineering-workflow.md) |
 | 來源查證與適用範圍 | [來源與驗證](references/source-verification.md) · [官方連結索引](references/official-index.md) |
 
