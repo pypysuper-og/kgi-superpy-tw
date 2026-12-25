@@ -14,6 +14,7 @@ trade = api.FutOrder.create_order(
     qty=1,
     price=limit_price,
     time_in_force=kgi.TimeInForce.ROD,
+    position_effect=kgi.PositionEffect.Auto,  # SDK 2.1.5
 )
 ```
 
@@ -22,10 +23,13 @@ trade = api.FutOrder.create_order(
 | `action` | Required; code/object examples use `kgi.Action.Buy` / `Sell` |
 | `symbol` | Required str; futures or options contract |
 | `qty` | Required int; contracts (口數) |
-| `price` | Required numeric limit price or `PriceType.MKT`, `StopLossMarket`, `RangeMarket` |
+| `price` | In 2.1.5 use a numeric limit, `kgi.PriceType.MKT` or `kgi.PriceType.RangeMarket`. See the stop-order discrepancy below. |
 | `time_in_force` | `ROD` default; `IOC`, `FOK`; the [public create page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/orderCreate) restricts ROD to limit orders |
+| `position_effect` | [SDK 2.1.5](source-verification.md#sdk-215) accepts `kgi.PositionEffect.Auto` (default), `New`, `Close` or `DayTrade`. |
 
-The public create page's uppercase `BUY`/`SELL` conflicts with its `Buy`/`Sell` examples; verify the target enum spelling through [source verification](source-verification.md). No `stop_price`, `position_effect`, `trade_hour`, `category`, `order_cond`, `odd_lot`, or `name` input is established by that page. Returned `PositionEffect` or `TradeHour` does not authorize adding such keywords. A stop-trigger workflow needs additional contract confirmation because the listed `StopLossMarket` enum does not establish a trigger-price input.
+Use `kgi.Action.Buy` or `kgi.Action.Sell` in 2.1.5. `Auto` lets the broker determine open or close. For an explicit instruction, use `New` to open or `Close` to reduce the matching opposite position. Check available contracts. `DayTrade` is restricted to eligible products and the day session. Check account eligibility and the close-out requirement. The domestic call has no separate `daytrade` flag. The 2.1.4 signature lacks `position_effect`. If the requested effect is unsupported, surface that limitation before submission. Never silently change a close-only instruction to automatic.
+
+The [domestic create page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/orderCreate) lists `PriceType.StopLossMarket`. The 2.1.5 Python wrapper rejects that value with `ValueError` before the native call. It has no `stop_price`, `trade_hour`, `category`, `order_cond`, `odd_lot` or `name` keyword. Verify a supported route before offering a stop order. Never silently turn it into an immediate market order.
 
 | Method | Contract |
 | --- | --- |
@@ -42,7 +46,9 @@ Do not assume `FutOrder.contract()` or `FutOrder.get_position()` exists. Check t
 
 `Trade` has `order`, `order_status`, `operations`. Order/Event fields include `category` (`Category.FUTURE`/`OPTION`), `symbol`, quantity, price, time-in-force and `trade_hour` (`TradeHour.REGULAR`/`POSTMARKET`). Preserve the session; don't collapse night trading into a calendar-day assumption.
 
-Operation/Event status: `Pending`, `Success`, `Failed`. Order status: `Submitted`, `Filled`, `PartFilled`, `Cancelled`, `PartFilled_Cancelled`. `Event.order_id` corresponds to `Order.order_id`; `Event.seqno` to `Operation.nid`. Deal quantity/price describe the fill, not the original order. `OrderStatus.deals` holds Deal objects (`price`, `quantity`, `ts`, `reportseq`). Keep identifiers as strings, and correlate with account/date/market context.
+Operation and Event statuses include `Pending`, `Success` and `Failed`. Order statuses include `Submitted`, `Filled`, `PartFilled`, `Cancelled` and `PartFilled_Cancelled`. Match `Event.order_id` to `Order.order_id` and non-Deal `Event.seqno` to `Operation.nid`. Keep identifiers as strings and include the operation type because a sequence can recur. Deal quantity and price describe the execution. `OrderStatus.deals` holds Deal objects with `price`, `quantity`, `ts` and `reportseq`.
+
+For [2.1.5 Deal events](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/eventObject), match `reportseq` with the `MarketNo` field in [`FutAccount.ExecReport()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/accountExecReport) under the same account, business day, session and original order. Preserve leading zeros. A Deal does not require `seqno`. Reconcile missing execution IDs before counting repeated fills.
 
 ## Accounting
 

@@ -15,7 +15,7 @@ trade = api.SubOrder.create_order(
     qty=4,
     price=230.0,
     currency=kgi.Currency.TWD,
-    name="strategy-id",
+    name="strategy01",
 )
 ```
 
@@ -23,7 +23,7 @@ trade = api.SubOrder.create_order(
 | --- | --- |
 | `action`, `symbol`, `qty`, `price` | Required; `Buy`/`Sell`, symbol string, integer quantity, numeric price |
 | `currency` | `kgi.Currency.TWD` or `kgi.Currency.MUT`; account report describes TWD as Taiwan dollars and MUT as foreign currency settlement; no default established in the parameter table |
-| `name` | Strategy identifier |
+| `name` | Optional [strategy identifier](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/orderCreate). Supply 1–16 ASCII letters or digits, or omit it. |
 
 Do not add Taiwan `odd_lot`, `order_cond`, `time_in_force` or a market-price enum to this signature. `Market.US` appears in returned objects; it is not a documented create input here.
 
@@ -46,6 +46,7 @@ For missing order numbers, rejected orders, callback/cache versus broker-query e
 
 - `Order.org_seqnum`: original order identity for management; `Order.order_id`: order number after success. Preserve both.
 - `Event.org_seqnum` corresponds to the original identity. The field table places `order_id` on `Task.Deal` and `seqno` on non-Deal events; do not require every field in every callback.
+- On [`Task.Deal`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/eventObject), [2.1.5](source-verification.md#sdk-215) reads `reportseq` from `SEQNUM_MATCH_S`. The real-time path can supply it while query-based recovery may leave it `None`. Scope each fill to its account, market, trading date and order. Preserve missing IDs for reconciliation. Never substitute `org_seqnum` for a fill ID or count the same fill twice on reconnect.
 - Tasks listed: `NewOrder`, `UpdateQty`, `CancelOrder`, `Deal`. The update method documents a price input even though task tables omit `UpdatePrice`; do not invent a callback task sequence for price replacement.
 - `OrderStatus.status` additionally lists `Status.PendingSubmitted` (預約單).
 - `Operation.status` and `Event.status` may be `kgi.Status` **or strings**. Initial state is `Status.Pending`; examples also show `處理中`. Later strings include `預約單`, `委託上手中`, `委託成功`, `委託失敗`, `逾期單`, `作廢單`, `無效單`, `已下單至交易室`, `處理失敗`, `上手系統處理中`.

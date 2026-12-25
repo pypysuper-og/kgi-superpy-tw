@@ -32,6 +32,16 @@ Diagnostic groups in the appendix:
 | Q040–Q043 | Unsupported K-bar minute, duplicate subscription, missing/invalid unsubscribe ID |
 | Q044–Q045 | WebSocket error/closed |
 
+<a id="subscription-result"></a>
+
+### Confirm each Taiwan subscription
+
+The [2.1.5](source-verification.md#sdk-215) Taiwan `Quote` wrapper can print `商品代碼不存在` and return before sending the subscription when a nonempty product list lacks the symbol. In this case there may be neither an exception nor a server failure event. Fix the symbol or verify the catalog. Avoid retrying the same invalid request.
+
+1. Register [`set_cb_event`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSetEvent) before the request. Track connection, symbol, channel, lot mode or K-bar interval as applicable. `SUBSCRIBE_REQUEST` alone means pending.
+2. Match `SUBSCRIBE_OK` or `SUBSCRIBE_OK_KBAR` to the request. Capture `SUBSCRIBE_FAIL` and `respond_code` for a rejection. If attribution is ambiguous, compare [`get_subscriptions()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteGetSubscriptions) with the exact requested key and pre-existing subscriptions. Do not mark a whole batch ready from one success.
+3. Without confirmation by the application deadline, report the unresolved key and check symbol, permission and connection evidence. Track receipt of usable data separately. A confirmed subscription can be quiet without a disconnect.
+
 ## Raw SWQuote
 
 Use `api.SWQuote.set_event(callback)`. Callback receives one `kgi.SWEvent`; inspect `event_code` and `status_code`. Event-code members shown: `CONNECTED`, `DISCONNECTED`, `LOGIN_OK`, `LOGIN_FAIL`, `CONTRACTS_READY`, `SUBSCRIBE_OK`, `SUBSCRIBE_FAIL`, `UNSUBSCRIBE_OK`, `UNSUBSCRIBE_FAIL`.

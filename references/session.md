@@ -49,6 +49,7 @@ For EC2 provisioning, xrdp access from Windows, native library checks and certif
 - Python: verify the installed SDK/platform. The [official release page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/version) lists Python 3.14 support for SDK V2.1.2; a release note is not a runtime compatibility test.
 - Documented Windows: 64-bit Windows 10 or later
 - Documented Linux: Red Hat 7 or Ubuntu 20 or later, with KGI `libCGCrypt.so` and certificate utility installed
+- macOS: the [execution requirements](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms) list Windows and Linux. The [2.1.5 wheel](https://pypi.org/project/kgisuperpy/2.1.5/#files) ships Windows and Linux TradeCom bridges and has no macOS loader for them. Installing the package on a Mac does not enable native orders or account queries. Use a supported Windows or Linux host, for example a compatible Linux VM with the required CPU architecture, libraries and CA setup. Verify data-only features independently.
 - Production use requires a KGI account, API eligibility, accepted service documents, and an active CA certificate.
 - Taiwan securities simulation: business days 08:30 through 05:00 the next day. Futures simulation: business days 10:00–22:00. These are test-service windows, not production exchange hours.
 - The testing terms specify Taiwan-only IP during 08:00–20:00; they do not establish access permissions outside that interval.
@@ -107,6 +108,17 @@ api = kgi.login(person_id, person_pwd, simulation=True)
 
 Both environments use the documented `person_id` and `person_pwd` login parameters; simulation is not documented as anonymous or login-free.
 
+<a id="api-suspension"></a>
+
+### 避免重試造成 API 暫停服務
+
+[凱基 FAQ](https://superpy.kgieworld.com.tw/kgipythonapi/faq) 列出單一 IP 連線量過大、短時間累積過多失敗單、連續多次輸錯登入密碼三種情形。官方未列出固定的安全次數。已停用時請洽營業員。
+
+- 帳密或憑證明確失敗就停止該次登入流程，先查原因。交易連線中斷時只由一個流程負責恢復，合併重複通知，對暫時性錯誤採有限次退避，保留停止操作。多個視窗或程序共用 IP 時也要計入連線量。
+- 新單明確拒絕時保留原因，先修正條件。結果不明時先查原委託與成交，禁止自動重送。這不妨礙獨立查帳或已授權的風險處理。參見[委託生命週期](order-lifecycle.md#rejected-requests-and-accepted-orders)。
+
+<a id="login-evidence"></a>
+
 ## Official production and CA login confirmation
 
 For production, call only the documented login entry point:
@@ -124,16 +136,28 @@ The official successful-login example shows this sequence:
 5. `CA 驗證通過，帳務與下單功能已初始化。`
 6. `API 加載完成，歡迎使用。`
 
-Use that documented sequence as the CA-login success evidence. The documentation does not define an `is_logged_in()` method or other Boolean login-status API. Do not substitute `repr(api)`, `print(api)`, `api._ObjOrder.FIsLogon`, or any other private/internal member as an application-level success check.
+Use the sequence above to diagnose a fresh login. The [2.1.5 wheel](https://pypi.org/project/kgisuperpy/2.1.5/#files) has paths that print a failure and return without raising. Examples include `IsSucceed:False`, `登入失敗：請檢查帳號密碼。` and `登入失敗，憑證錯誤代碼`. A returned object, silence or absence of exceptions cannot establish readiness. A missing log line alone cannot diagnose a bad password either. On a timeout or incomplete initialization, keep trading unavailable until verified. Mask account and certificate details in diagnostics.
 
-After the documented success sequence, the public account query may be used to verify that the documented account surface is usable:
+For an authorized session verify the public account surfaces in order. The [account list](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/showAccount) and [selected accounts](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/showInAccount) answer different questions.
 
 ```python
-accounts = api.show_account()
-print(accounts)
+def select_tw_account(api, account, broker_id):
+    # Call only after this session's login and CA initialization.
+    rows = api.show_account() or []
+    candidates = [r for r in rows if r.get("account") == account]
+    if not account or not broker_id or len(candidates) != 1:
+        raise RuntimeError("Missing or ambiguous account")
+    expected = {"account": account, "account_flag": "證券", "broker_id": broker_id}
+    if any(candidates[0].get(k) != v for k, v in expected.items()):
+        raise RuntimeError("Wrong market or broker")
+    api.set_Account(account)
+    selected = (api.login_info() or {}).get("證券") or {}
+    if any(selected.get(k) != v for k, v in expected.items()):
+        raise RuntimeError("Account selection unconfirmed")
+    return selected
 ```
 
-`show_account()` is documented as an account query, not as a CA-status method. Do not describe it as an official Boolean login checker.
+Stop if a required method is unavailable, the intended account is absent, or the selection cannot be confirmed. Use the relevant market setter below. Never fall back to the first account. There is no documented `is_logged_in()` check here. Avoid private flags, `print(api)`, stale selections and exact console text as application gates.
 
 The official login page states that account login and CA activation provide permission for quotes, historical data, and orders. It does not define quote availability after CA login fails. Do not rely on, promise, or encode quote-without-CA behavior as an official contract; any such runtime observation is version-specific diagnostic evidence only.
 
@@ -211,13 +235,19 @@ api.logout()
 The [local web OCO case](web-oco-application.md) shows one way to coordinate login, output redaction, inventory confirmation, and shutdown. In applications that run a server, manage its lifecycle separately from the SDK's `api.logout()`.
 
 ```python
-def re_login():
-    api.login()
+from threading import Event
 
-api.set_disconnect_cb(re_login)
+recovery_requested = Event()
+
+def on_disconnect():
+    recovery_requested.set()  # signal one application-owned recovery worker
+
+api.set_disconnect_cb(on_disconnect)
 ```
 
 The callback receives no documented argument. The official example calls `api.login()` on the existing instance. Verify the restored account and any quote subscriptions, callbacks, or polling that the application relies on. A data-only consumer may only need its feed to resume. A trading workflow may also need to reconcile orders, fills, or holdings before it can resume effects. Follow the selected [recovery policy](trading-uiux.md) and existing authorization for waiting, manual resume, or automatic resume. Preserve manual stops and limits, and reconcile orders with an unknown outcome before any further order action. Track login, data readiness, and effect eligibility separately where they apply.
+
+In 2.1.5, a failed `api.login()` inside the disconnect callback can cause the SDK to invoke it again. The signal-only example needs one application worker to handle bounded recovery. It must honor logout and the [retry limits](#api-suspension). Successful same-account trade reconnection can print `交易連線重新登入成功，請重新設定帳號。` instead of the fresh-login sequence. It clears account selection and can retain the quote objects. Re-select and verify the account, restore order callbacks, and check existing subscriptions before adding any.
 
 ## Official pages
 

@@ -25,31 +25,48 @@ because keeping a reference alone does not preserve the earlier state.
 | Event/Operation `Failed` | Operation failed; capture `msg` when supplied |
 | `order.order_id` | Officially populated after successful order placement |
 | `order_status.status` | Submitted, Filled, PartFilled, Cancelled or PartFilled_Cancelled; distinct from operation Pending/Success/Failed |
-| `Event(Task.Deal)` | Execution notification with order identity, fill price and quantity. The public event fields have no per-execution market ID |
-| `OrderStatus.deals` | SDK-cached Deal objects. The Trade documentation lists `reportseq`; the inspected 2.1.2 Taiwan wrapper leaves it unset |
+| `Event(Task.Deal)` | Execution notification with order ID, price and quantity. In 2.1.5, `reportseq` identifies a fill and `seqno` is absent or unset. |
+| `OrderStatus.deals` | Cached Deal objects. The 2.1.5 wrapper also copies `MarketNoN` into `Deal.reportseq` when it can match the Trade. A callback can exist without a cached Trade. |
 
 Capture operation `nid`, task, status, op_time and msg, and event task, status,
-order_id, seqno, action, symbol, quantity, price, order_cond, time_in_force,
+order_id, seqno, reportseq, action, symbol, quantity, price, order_cond, time_in_force,
 odd_lot, ts and msg. Keep null/missing values unknown rather than inventing a status.
 
 For event attribution use documented IDs: Event.order_id corresponds to Order.order_id;
-Event.seqno corresponds to Operation.nid. Normalize string/integer representations
+on non-Deal events, Event.seqno corresponds to Operation.nid. Normalize string/integer representations
 without converting identifiers to floating point. Do not assume a sequence value
 stays identical across all stages: the official Pending and Success examples show
 different sequences. Preserve all operation IDs and event records. Symbol and
 quantity alone do not identify a particular order.
 
-The Taiwan Event and ExecReport field tables were rechecked on 2026-12-07.
-In the 2.1.2 wrapper, both Deal callback paths use `OrderNo` for `order_id`
-and `CNT` for `seqno`. The callback and `get_deals()` Event lists share this
-identity limit. Use the Event to schedule an ExecReport refresh when a ledger
-needs to distinguish identical partial fills. [Execution report identity](taiwan-daily-rules.md#execution-report-identity)
+In [2.1.5](source-verification.md#sdk-215), match Taiwan [Deal events](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject)
+and [`get_deals()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderGetDeals) to `ExecReport()` using the same scoped
+`(order_id, reportseq)` and `(OrderNo, MarketNoN)`. Preserve leading zeros.
+The 2.1.2 and 2.1.4 Taiwan wrappers used `CNT` for Deal `seqno`, which
+could repeat across partial fills. If the execution ID is missing, retain
+the event and reconcile via [execution reports](taiwan-daily-rules.md#execution-report-identity).
 
 ## Rejected requests and accepted orders
 
 A Taiwan `NewOrder` explicitly rejected by the broker ends that attempt without an exchange order number. Match the operation using `Event.seqno` and `Operation.nid` when available. Preserve the reason even if the request cannot yet be paired. A subsequent successful submission has its own identity. A missing number or a timeout alone leaves the outcome unknown. A failed cancellation or amendment concerns that operation and can leave the accepted order working.
 
 The [request and order example](cases/tw-rejected-request.md) covers the client design assumption, delayed callbacks and a separate order filling after rejection. The [Event](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject) and [Trade](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/tradeObject) field descriptions were checked on 2026-12-21.
+
+### A mutable operation can briefly read Success
+
+The 2.1.5 Taiwan wrapper sets `Operation.status` to `Success` while processing an order report, then sets it to `Failed` for a nonzero `ErrCode` **before** constructing the callback event. A concurrent reader can see an intermediate value. This does not establish two successive broker notifications. [FinLab](https://github.com/finlab-python/order_executor/pull/74) also described the risk on 2.1.2. Sleeping for a fixed interval cannot prove acceptance.
+
+Match the completed callback to the request and operation. If the observation is incomplete, conflicting or timed out, consult [`api.Account.OrderReport()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountOrderReport) for the same account, day and request. Check `OrderFunc` (`I` new, `M` reprice, `C` reduce, `D` cancel), identifiers, `ErrCode` and `ErrMsg`. An empty early query leaves the outcome unresolved. Never substitute a different order with the same symbol or infer a fill from new-order acceptance.
+
+<a id="cancel-outcome"></a>
+
+### Confirm a cancellation
+
+The [cancel call](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderCancel) requests an operation. A return without an exception, disappearance from the active list or a locally zero remaining quantity cannot show how much was canceled. In 2.1.5, an unknown or inactive ID can raise `ValueError` before the request. A fill may also race a valid cancellation.
+
+- Match `Task.CancelOrder` to the original order and the cancel request. Check the corresponding successful `OrderFunc=D` row, before/after quantities and latest executions when calculating a replacement. Preserve the units of that order.
+- If fully filled, there is nothing to replace. For a partial fill followed by cancellation, count each execution once and use only the confirmed canceled balance within the remaining target. Do not infer canceled quantity from the original request alone.
+- If rejected, the order may remain active. If unconfirmed, retain its reservation and reconcile before any replacement. See [odd-lot repricing](orders.md#odd-lot-replacement).
 
 ## Measuring acknowledgement
 
@@ -68,12 +85,14 @@ The [request and order example](cases/tw-rejected-request.md) covers the client 
 
 ## Official query surfaces
 
+In [SDK 2.1.5](source-verification.md#sdk-215), the Taiwan `Account.OrderReport()` and `Account.ExecReport()` methods build tables from reports already received during account setup and subsequent pushes. Reading the table again can reveal later arrivals. It does **not** request a fresh exchange snapshot or replay missed callbacks. During account backfill the wrapper can update cached deals without invoking the user callback. Compare startup and reconnection snapshots with the existing ledger before resuming. If reports remain incomplete, keep the affected outcome unknown and check an authorized broker channel.
+
 | Surface | Use |
 | --- | --- |
 | `api.Account.OrderReport()` | Order records including OrderNo, OrderFunc, CNT/CNTN, TradeDate, ClientOrderTime/ClientOrderTimeN, ReportTime/ReportTimeN, BeforeQty/AfterQty, PriceFlagN, ErrCode and ErrMsg |
 | `api.Order.get_trades(True)` | All tracked trades; documented as dictionary keyed by order_id |
 | `api.Order.get_trades(False)` | Trades still in the market |
-| `api.Account.ExecReport()` | Execution rows with `OrderNo`, market execution IDs `MarketNo` and `MarketNoN`, quantity, price and timestamps |
+| `api.Account.ExecReport()` | Execution rows with `OrderNo`, `MarketNoN`, quantity, price and timestamps. `MarketNo` is distinct from 2.1.5 Deal `reportseq`. |
 | `api.Order.get_deals()` | Current-day execution Event lists grouped by symbol |
 
 For a before/after test, preserve a baseline OrderReport and a final report after
@@ -122,11 +141,10 @@ consistent with board-lot units. Do not change qty=1 to 1000 merely because one 
 equals 1000 shares. Keep this example-supported interpretation distinct from an
 explicit unit guarantee; clarify with the provider when the decision depends on it.
 
-Preorders: no explicit prohibition or guarantee for current Taiwan production
-weekend/preorders was found in the reviewed documents. The business-day
-08:30-to-next-day-05:00 service window is under simulation/testing terms. Older
-1.0.4 documentation lists PreSubmitted but uses a different interface, and cannot
-establish 2.1.1 behavior. Keep this compatibility question unresolved.
+For current Taiwan API orders, use the [applicable session](orders.md#tw-session).
+The simulation service window and legacy 1.0.4 `PreSubmitted` state do not
+establish support for production reservations. The cause of the historical
+pending-only observation remains unknown.
 
 ## Sources
 

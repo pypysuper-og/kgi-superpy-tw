@@ -102,6 +102,19 @@ def contract_action(now: datetime, fetched_at: datetime | None) -> str:
 
 暫時缺資料時，依適用政策保存等待原因、補查或結束該輪。如果產品提供接手或停止控制，將其與逾時分開記錄，並依該控制的明確解除條件恢復。
 
+<a id="cash-sell-first"></a>
+
+## 現股當沖先賣與買回
+
+先核對帳戶資格、標的、交易日與可交易時段。[`Order.TSECreditInfo(symbol)`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderTSECreditInfo) 的 `DTCode` 為 `X` 才列有先賣後買資格，`Y` 只列先買後賣，`N` 不可現股當沖。`MarkT` 是資券當沖欄位。零股不適用[現股當日沖銷](https://www.twse.com.tw/zh/products/system/day-trading.html)。
+
+| 交易目的 | `action` | `order_cond` |
+| --- | --- | --- |
+| 符合條件的現股當沖先賣 | `kgi.Action.Sell` | `kgi.OrderCond.CASH_SELLING` |
+| 同日買回沖銷 | `kgi.Action.Buy` | `kgi.OrderCond.CASH` |
+
+[新單參數](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderCreate)與[事件欄位](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject)可查委託類別。[2.1.5](source-verification.md#sdk-215) 的台股下單程式會拒絕 `Buy` 搭配 `CASH_SELLING`。一般賣出既有現股不應一律改成先賣。回補前依原單實際成交、已買回量與在途買單核對剩餘數量，避免重複買回。
+
 <a id="credit-day-trade"></a>
 
 ## 資券當沖的配對與盤中餘量
@@ -133,13 +146,15 @@ def contract_action(now: datetime, fetched_at: datetime | None) -> str:
 
 ### 逐筆成交的來源與去重
 
-台股 `Event(Task.Deal)` 的公開欄位沒有逐筆市場成交序號。`Event.seqno` 對應下單序號，`Event.order_id` 可用來關聯委託。一筆 5 張委託分成 3＋1＋1 張成交時，最後兩筆若同秒、同價、同量，單靠 Event 無法區分兩筆真成交與同一筆重送。以 Deal 事件通知補查 `api.Account.ExecReport()`。若明細尚未出現，保留已確認成交，依查詢政策補查。 [SuperPy Event](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject) · [SuperPy ExecReport](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountExecReport)
+自 [2.1.5](source-verification.md#sdk-215) 起，台股 [`Event`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject) 的 `Task.Deal` 以 `reportseq` 提供逐筆成交序號，對應 [`api.Account.ExecReport()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountExecReport) 的 `MarketNoN`。配對到原委託時，`OrderStatus.deals` 中的 `Deal.reportseq` 也取自同一欄。成交事件不提供下單序號 `seqno`，不可因缺少它就丟棄成交。
 
 1. 在選定帳號、分公司、交易日、市場與整零股盤別內，用 `OrderNo` 對應原委託，再核對商品、方向、類別與數量。
-2. 用 `MarketNo` 或 `MarketNoN` 作為逐筆成交鍵的序號部分。依目標 SDK／回報格式選定固定欄位並保留原始字串和前導零。若兩欄混用，先確認它們在該路徑上的對應方式，避免把同一筆成交記成兩筆。`CNT`、`CNTN` 和 callback `seqno` 保留作委託層級的關聯欄位。
+2. 在上述範圍內，以 `(order_id, reportseq)` 對應 `(OrderNo, MarketNoN)`。保留原始字串與前導零。12 碼的 `MarketNo` 是另一欄，不能截短、補零或直接拿來替代。`CNT`、`CNTN`、`seqno` 與 `Operation.nid` 只用來關聯委託操作。
 3. 同一委託的同一成交序號且內容一致，只入帳一次。不同成交序號各自入帳。序號缺漏、同序號內容矛盾或累計量不合理時，保留待核對並查明回報來源。
 
-離線反例中，同一委託的市場成交序號 `00000101`、`00000102`、`00000103` 對應 3、1、1 張，後兩筆同秒且同價。包含重送的 `00000102` 時，合計仍為 **5 張**。 [台股委託生命週期](order-lifecycle.md#official-lifecycle)
+**舊版或缺值。** 2.1.4 的台股成交事件把 `CNT` 放入 `seqno`，無法據此區分同一委託的多筆成交。遇到舊版、`reportseq` 缺漏或查詢明細尚未出現時，保留事件與已確認的數量，依查詢政策補查 `ExecReport()`。若舊帳本以 `MarketNo` 為鍵，先核對同筆明細的兩欄再移轉，缺乏對應時保留待查。不要用時間、價格和數量猜測唯一性。
+
+**離線反例。** 同一委託的三個不同序號分別成交 3、1、1 張，後兩筆同秒同價。第二筆重送一次，再查到這三筆明細，合計仍為 **5 張**。查詢的累計成交量只用於對帳。[台股委託生命週期](order-lifecycle.md#official-lifecycle)
 
 ## 最小反例與證據界線
 

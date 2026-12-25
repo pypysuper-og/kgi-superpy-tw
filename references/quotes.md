@@ -27,6 +27,29 @@ keys = api.Quote.get_subscriptions()
 
 `set_cb_event` receives connection, subscription, timeout, backpressure, callback, and reconnect events. Check status codes against the target SDK and the public event page.
 
+<a id="taiwan-quote-inputs"></a>
+
+### Taiwan symbols, timestamps and pre-open prices
+
+Carry the original symbol string from [input](orders.md#tw-symbol) through subscriptions, snapshot lookup and cache keys. Register `api.Quote.set_cb_event` and the data callback before subscribing. For example, `api.Quote.set_cb_kbar(on_bar)` precedes `api.Quote.subscribe_kbar("0050", 1)`. Check the [subscription result](quote-events.md#subscription-result) separately.
+
+Validate width **before** parsing processed Taiwan `datetime` values. The [K-bar](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSubscribeKbar) field is 12 digits (`YYYYMMDDHHMM`). A [Tick](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSubscribeTick) uses 14 (`YYYYMMDDHHMMSS`). Python can parse `"202512081330"` with seconds as 13:03 instead of 13:30. Keep this parser scoped to those two payloads.
+
+```python
+from datetime import datetime
+
+def quote_time(kind, raw):
+    width, fmt = {"kbar": (12, "%Y%m%d%H%M"), "tick": (14, "%Y%m%d%H%M%S")}[kind]
+    if not isinstance(raw, str) or len(raw) != width or not raw.isascii() or not raw.isdigit():
+        raise ValueError(f"invalid {kind} timestamp")
+    return datetime.strptime(raw, fmt)
+
+assert quote_time("kbar", "202512081330").strftime("%H:%M") == "13:30"
+assert quote_time("tick", "20251208133005").second == 5
+```
+
+For a [Taiwan snapshot](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/getSnapshots), check that `api.Data.get_snapshots(["0050"])` contains the requested symbol. Keep `price` (last trade), `reference_price` and the trading date distinct. If the pre-open snapshot has no trade and `price` is zero, show “尚未成交” with a valid positive reference price. Leave change unavailable, or label a reference-based 0% display explicitly. Never emit a −100% move or a trading signal from that placeholder. Compute actual change as `(price / reference_price - 1) * 100` only with a valid current trade and positive reference. A missing reference cannot be a divisor.
+
 ### Versioned whole-lot units and independent book updates
 
 For ordinary Taiwan stocks using processed `Quote` with `odd_lot=False` in SDK 2.1.2, treating Tick `volume` and BidAsk volumes as lots is a working interpretation of the examples. The public callback fields give quantities without specifying shares or lots. TWSE defines the ordinary-stock trading unit as 1,000 shares. Before converting callback quantities to shares, confirm the unit for each target callback, market, lot mode and version. A quantity ending in 000 provides no evidence of its unit. Persist the verified mapping and recheck when the feed, SDK, callback version, security type or lot mode changes. Verify `SWQuote` and snapshot quantities independently. [Tick example](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSubscribeTick) · [BidAsk example](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSubscribeBidAsk) · [TWSE trading units](https://www.twse.com.tw/zh/products/system/trading.html)

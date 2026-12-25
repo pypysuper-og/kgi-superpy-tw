@@ -57,7 +57,8 @@ rows = frame.reindex(columns=columns).to_dict("records")
 
 送單前持久保存本地 intent 與唯一 `name`。保留 create_order 返回的 `Trade`，再追蹤後續補上的 `order.org_seqnum`（原始委託序號）與 `order.order_id`（成功後的單號）。不能只複製方法返回當下的空識別後丟棄 Trade。
 
-- `name` 是輔助關聯；2.1.2 的策略名稱回報有自己的更新路徑，不保證與委託事件同時抵達。
+- [`name`](us-stocks.md#account-and-orders) 若有填寫，限 1 至 16 個半形英文字母或數字。另存本地識別，不可單靠名稱配對。2.1.2 的策略名稱回報有自己的更新路徑，不保證與委託事件同時抵達。
+- [2.1.5 的成交識別](us-stocks.md#identity-and-state-differences)使用 `reportseq`。美股即時成交可取得 `SEQNUM_MATCH_S`，補檔可能沒有此欄。保留缺值與資料來源，先核對既有成交，避免重連後重複入帳。
 - 2.1.2 的 `Operation.nid` 初始為請求識別，後續可能改成委託序號；應保留各階段觀察，不能當作永不改變的唯一鍵。非 Deal 事件 `seqno` 與 Deal 的 `order_id` 不可互換。
 - `org_seqnum`（Order／Event）對應 `orig_seqnum`（OrderReport）；保留原值與來源。已確認且帳戶範圍相同的原始序號可用於配對，不要求拒單一定有成功單號。
 - 限定帳戶、會話世代與本地歸屬；校驗商品、方向、數量及既有單號是否衝突。禁止僅憑同商品、同價同量或時間接近自動認領；一個券商委託不能分配給兩個本地 intent。

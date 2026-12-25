@@ -20,6 +20,8 @@ Register `api.OvfutOrder.set_event(callback)` before an authorized order. The ca
 | `price_type` | Required: `PriceType.LMT`, `MKT`, `StopLossMarket`, `StopLossLimit` |
 | `stop_price` | Required for either stop type; unnecessary for LMT/MKT |
 | `time_in_force` | Verify ROD/IOC/FOK support and price-type restrictions for the target contract |
+| `daytrade` | [SDK 2.1.5](source-verification.md#sdk-215) Boolean, default `False`. Use `True` only for an eligible, intended day trade. |
+| `position_effect` | `kgi.PositionEffect.Auto` (default), `New` or `Close`. `PositionEffect.DayTrade` is rejected for overseas orders. |
 
 ```python
 # Integration fragment; values are supplied for the intended current contract.
@@ -34,10 +36,14 @@ trade = api.OvfutOrder.create_order(
     price=limit_price,
     price_type=kgi.PriceType.LMT,
     time_in_force=kgi.TimeInForce.ROD,
+    daytrade=False,  # SDK 2.1.5
+    position_effect=kgi.PositionEffect.Auto,
 )
 ```
 
 For two legs confirm the second-leg inputs, including its own action and month; do not flatten a spread into a stock-style `symbol` argument. Verify the accepted `kgi.Action` spelling in the target SDK.
+
+Specify the two new inputs by keyword. `New` opens and `Close` closes an existing position. `Auto` delegates that decision. Set `daytrade` separately according to the instruction and applicable account, contract and session rules. The 2.1.5 wrapper rejects strings such as `"Y"` and integers such as `1` for this Boolean. Neither input exists on 2.1.4. Do not drop a requested constraint to make an older call run or forward the create-only arguments to modify/cancel.
 
 ## Modification, cancellation and state
 
@@ -50,11 +56,13 @@ For two legs confirm the second-leg inputs, including its own action and month; 
 | `OvfutOrder.get_deals()` | Deals grouped by symbol |
 | `OvfutOrder.set_event(callback)` | Tasks NewOrder, UpdatePrice, UpdateQty, CancelOrder, Deal |
 
-**Identifier ambiguity:** the [update](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderUpdate) and [cancel](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderCancel) parameter tables say `order_id`; their examples use the displayed operation sequence. The 2.1.4 wheel checks the supplied key in its active trade map, which is separate from the reported order number it reads from the matched Trade. Preserve both `Order.order_id` and `Operation.nid`/`Event.seqno`; resolve the accepted identifier with the target public interface/provider before sending a live change. Never try both or substitute one on an empty response.
+Use the accepted `Order.order_id` for [update](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderUpdate) and [cancel](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/orderCancel). The current examples match the order number, and the 2.1.5 wrapper looks up the active order by `ORDNO`. Preserve `Operation.nid` and `Event.seqno` separately for the operation. Never try alternate IDs on an empty response.
 
 `Trade` contains order, order_status and operations. `Order.market` / `Event.market` is the exchange; `symbol` is a structured `kgi.Symbol` with action, com_id, cp, com_ym, strike_price; a spread also has `symbol2` in examples/events. Preserve the structure and leg direction. Event quantity/price become fill quantity/price for `Task.Deal`.
 
 Operation/Event statuses are Pending/Success/Failed; order statuses are Submitted/Filled/PartFilled/Cancelled/PartFilled_Cancelled. Deal objects hold price, quantity, ts, reportseq. Returned Trade or Pending is not proof of acceptance. Reconcile unknown outcomes before any repeat.
+
+For [2.1.5 Deal events](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/eventObject), `reportseq` corresponds to [`OvfutAccount.ExecReport()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/accountExecReport) field `PATSNo`. Match within the account, market, business day and original order, retaining leg information.
 
 ## Accounting
 

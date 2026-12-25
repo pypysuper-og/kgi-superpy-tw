@@ -8,7 +8,7 @@
 |---|---|---|
 | 哪一次請求成功或失敗？ | [Event](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject) 的 `task`、`status`、`seqno`，對應 [Trade](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/tradeObject) 內該次 `Operation.task`、`status`、`nid` | 沒有委託書號時，優先用這次操作的請求流水號找回原請求，保留 `msg`。以字串保存前導零，逐筆保留各階段序號。 |
 | 哪一張委託？ | `Event.order_id`、`Order.order_id` 和[委託回報](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountOrderReport)的 `OrderNo` | 成單後才有委託書號。在已選帳戶、市場及交易日內核對。商品、方向、數量、相近時間只能輔助查詢。 |
-| 哪一筆成交？ | [成交回報](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountExecReport)的 `OrderNo` 及已驗證的成交序號欄位，如 `MarketNo` 或 `MarketNoN` | 一張委託可分批成交。依[逐筆成交識別](../taiwan-daily-rules.md#execution-report-identity)去重，避免把兩筆同價同量的成交合併。 |
+| 哪一筆成交？ | 2.1.5 的 `Task.Deal` 以 `order_id`、`reportseq` 對應[成交回報](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountExecReport)的 `OrderNo`、`MarketNoN` | 成交事件不需要 `seqno`。依[逐筆成交識別](../taiwan-daily-rules.md#execution-report-identity)處理舊版或缺值，保留同價同量但序號不同的成交。 |
 
 `Event.seqno` 對應該次操作的 `Operation.nid`。不要假定 Pending、Success、刪改單和 Deal 各階段共用同一流水號，也不要直接把 `CNT`、`CNTN` 或請求流水號當成逐筆成交鍵。有回報卻缺少可用的流水號時，保留原始結果，依本機請求紀錄、操作歷程和券商查詢補證，不猜填書號。
 

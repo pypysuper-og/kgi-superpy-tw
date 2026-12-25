@@ -30,7 +30,13 @@ Key schema groups:
 - Settlement: trade and settlement dates, currency, receivable/payable amounts, trial/final marker.
 - P/L and statements: trade date/type, symbol, quantity, price, amount, fee, tax, financing values, net amount, net P/L.
 - Order report: `OrderNo`, `StockID`, `Side`, `Price`, `Qty`, `OrdLot`, `OrderFunc`, `OrdClass`, times, `ErrCode`, `ErrMsg`.
-- Execution report: `OrderNo`, `MarketNo` / `MarketNoN`, `StockID`, `Side`, `Price`, `DealQty`, class/lot/time fields, cumulative quantity.
+- Execution report: `OrderNo`, `MarketNoN`, `StockID`, `Side`, `Price`, `DealQty`, class/lot/time fields and cumulative quantity. Match `MarketNoN` to 2.1.5 [Deal `reportseq`](taiwan-daily-rules.md#execution-report-identity). Keep any legacy `MarketNo` separate.
+
+<a id="cash-balance"></a>
+
+### Cash balance
+
+The [Taiwan account methods](official-index.md#account) and [2.1.5](source-verification.md#sdk-215) `api.Account` surface expose no current bank cash balance query. Do not invent `get_cash()`. `BalanceStatement` is a statement, `SettleAmt` and `SettleAmtTrial` concern settlements, and `Order.TSECreditInfo` concerns credit. None is available cash. Ask which amount the user needs. For bank cash, use a separately authorized source with currency and as-of time, or report unavailable. Never fill the gap with zero, inventory value or a US buying-power figure.
 
 ## Query modes and precise field meanings
 
