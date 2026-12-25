@@ -23,6 +23,8 @@ python -B examples/find_test_data.py --market us --tag inventory
 
 ## 按開發目的挑一個能驗證問題的案例
 
+想知道策略會不會自己送出委託時，請看[從行情觸發到出場對帳](simulation-testing.md)。只取需要的行情，讓策略產生委託，再由測試替身回覆。可直接執行 `python -B examples/strategy_replay.py --market tw --case down --trace`。這條指令從 Skill 根目錄執行，尚未取得資料包時可加 `--builtin`。
+
 | 任務 | 案例 ID | 要檢查什麼 |
 | --- | --- | --- |
 | 接收行情 | tw-depth-only、tw-quiet | 一檔更新不會重複計入成交，安靜時段不誤判斷線 |
