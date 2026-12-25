@@ -99,7 +99,19 @@ Codex 的使用者層級 Skill 目錄為 `~/.agents/skills`；安裝後若尚未
 
 你也可以直接說「幫我用凱基 SuperPy 寫一個……」，由支援自動選用 Skill 的助手判斷是否載入。明確指定 `$kgi-superpy-tw` 最容易確認使用的是這份指引。
 
-### 3. 要執行程式時，再準備 SDK 與使用資格
+### 3. 想先離線試跑？選一段交易流程
+
+沒有帳號或碰到休市日，也可以先測程式。搭配 [SuperPy 離線測試資料庫](https://github.com/pypysuper-og/superpy-test-data)，讓 AI 找一組台股或美股複委託的合成案例，逐筆重播，再拿你的程式算出的結果和預期答案比對。
+
+```text
+請使用 $kgi-superpy-tw，幫我測試台股撤單途中又成交的情況。
+從離線資料庫找 tw-late-fill，接到我程式的成交處理器。
+檢查同一筆成交回報兩次時，庫存是否仍為 2,000 股。不要登入或送單。
+```
+
+資料包可以[另外下載](https://github.com/pypysuper-og/superpy-test-data/releases/latest)。解壓後將 `superpy-test-data` 放在工作區根目錄，或用 `SUPERPY_TEST_DATA` 指定包含 `catalog.json` 的目錄。詳見[離線案例選用與驗證](references/offline-data.md)。平常查 API 不需要安裝資料包。
+
+### 4. 要連接券商服務時，再準備 SDK 與使用資格
 
 Skill 和 Python 套件是分開安裝的。需要執行 SuperPy 程式時，請依 [官方使用指南](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/) 與 [環境參考](references/session.md)，確認 Python／作業系統相容性、帳戶資格、API 開通與 CA 憑證。
 
@@ -175,6 +187,7 @@ python -m pip install kgisuperpy
 | 想了解什麼 | 參考文件 |
 | --- | --- |
 | 安裝、資格、憑證、登入與選帳號 | [Session 與環境](references/session.md) |
+| 不登入先測試行情、委託、成交與庫存 | [離線案例選用與驗證](references/offline-data.md) · [測試資料庫](https://github.com/pypysuper-og/superpy-test-data) |
 | 雲端部署與 Linux 桌面 | [AWS CLI、Ubuntu、Windows 遠端桌面、憑證與 GTK 介面](references/aws-linux-deployment.md) |
 | 台股下單與帳務 | [委託 API](references/orders.md) · [帳務 API](references/accounts.md) |
 | 請求、委託與成交如何核對 | [委託生命週期](references/order-lifecycle.md) · [拒單與流水號](references/cases/tw-rejected-request.md) |
