@@ -84,6 +84,8 @@ In a display or report, label quote mode, source time, and whether data is pendi
 
 `USQuote` setters: `set_cb_tick`, `set_cb_bidask`, `set_cb_kbar`, `set_cb_event`. `FutQuote` setters: `set_cb_tick`, `set_cb_bidask`, `set_cb_event`; no futures `subscribe_kbar` or `set_cb_kbar` established here. A combined subscription does not establish a processed `set_cb_all` method. Do not invent it.
 
+## Cancel a processed subscription
+
 All three processed facades have `get_subscriptions()`, `unsubscribe(key)`, and `unsubscribe_all()`. Use the exact key returned by the same instance after its consumers release the subscription. Reserve `unsubscribe_all()` for an operation that intentionally removes every subscription from that instance, such as shutting down a dedicated quote session.
 
 | Market | Example keys (illustrative; use actual returned values) |

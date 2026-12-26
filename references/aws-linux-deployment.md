@@ -189,13 +189,13 @@ xfdesktop --reload
 <a id="runtime"></a>
 ## 安裝 SDK 與簽章元件
 
-以下是可重建的版本搭配示例，更新前先核對 [PyPI 發行檔](https://pypi.org/project/kgisuperpy/2.1.4/) 與 [官方異動說明](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/version)。Python 3.13 和 kgisuperpy 2.1.4 是具體範例，其他版本需另驗。保留系統 Python 給桌面套件。下例假設已安裝 uv，在一般桌面使用者的專案目錄操作。
+下例使用 Python 3.13 和 [kgisuperpy 2.1.5](https://pypi.org/project/kgisuperpy/2.1.5/#files)，假設已安裝 uv，在一般桌面使用者的專案目錄操作。保留系統 Python 給桌面套件。升級前核對 [官方異動說明](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/version)，並在目標主機另行驗證原生元件與憑證設定。
 
 ```bash
 uname -m
 timedatectl status
 uv venv --python 3.13 .venv
-uv pip install --python .venv/bin/python 'kgisuperpy==2.1.4'
+uv pip install --python .venv/bin/python 'kgisuperpy==2.1.5'
 uv pip check --python .venv/bin/python
 .venv/bin/python -c 'import sys, importlib.metadata as m; print(sys.version, m.version("kgisuperpy"))'
 ```
@@ -218,6 +218,8 @@ ldconfig -p | grep -F libCGCrypt
 
 <a id="certificate"></a>
 ## 上傳 PFX、設定憑證與驗證登入
+
+先確認登入環境。[測試環境](session.md#login)（`simulation=True`）須另向凱基取得測試帳密與測試憑證，不能沿用正式帳密或憑證。
 
 ### 安全傳入
 

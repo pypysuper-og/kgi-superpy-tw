@@ -22,7 +22,7 @@ flowchart TD
 
 | 功能 | 介面 | 作用與官方來源 |
 | --- | --- | --- |
-| 登入凱基帳號 | `kgi.login(person_id, person_pwd, simulation=True)` | 建立 API 工作階段；`True` 是測試環境、`False` 是正式環境，預設為 `True`。正式登入包含 CA 驗證與初始化。[登入說明](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/inAccount) |
+| 登入凱基帳號 | `kgi.login(test_person_id, test_person_pwd, simulation=True)` | 預設連到[測試環境](#login)，須使用測試專用帳密與憑證。`False` 連到正式環境，正式登入包含 CA 驗證與初始化。[登入說明](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/inAccount) |
 | 顯示帳號資訊 | `api.show_account()` | 查閱目前身分下的帳戶清單，欄位包含 `account`、`account_flag`、`broker_id`。台股使用類型為「證券」且身分符合目標的帳戶。[帳戶清單](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/showAccount) |
 | 設定交易帳號 | `api.set_Account(account)` | 指定證券帳號並啟用 `Order`、`Account`。官網範例包含委託／成交補檔與完成訊息。[設定說明](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/setTransaction) |
 | 顯示已登入帳號 | `api.login_info()` | 查閱目前帳號資訊，可核對「證券」項目下的帳號與券商代碼；不代替登入及初始化結果。[目前帳號](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/showInAccount) |
@@ -51,13 +51,10 @@ For EC2 provisioning, xrdp access from Windows, native library checks and certif
 - Documented Linux: Red Hat 7 or Ubuntu 20 or later, with KGI `libCGCrypt.so` and certificate utility installed
 - macOS: the [execution requirements](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms) list Windows and Linux. The [2.1.5 wheel](https://pypi.org/project/kgisuperpy/2.1.5/#files) ships Windows and Linux TradeCom bridges and has no macOS loader for them. Installing the package on a Mac does not enable native orders or account queries. Use a supported Windows or Linux host, for example a compatible Linux VM with the required CPU architecture, libraries and CA setup. Verify data-only features independently.
 - Production use requires a KGI account, API eligibility, accepted service documents, and an active CA certificate.
-- Taiwan securities simulation: business days 08:30 through 05:00 the next day. Futures simulation: business days 10:00–22:00. These are test-service windows, not production exchange hours.
-- The testing terms specify Taiwan-only IP during 08:00–20:00; they do not establish access permissions outside that interval.
+- On business days, simulation is available from 08:30 to 05:00 the next day for [Taiwan securities](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms) and from 10:00 to 22:00 for [domestic futures](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/terms) and [overseas futures](https://superpy.kgieworld.com.tw/kgipythonapi/guide/futForeign/terms).
+- These three markets require a Taiwan IP address for testing. Sign the required API documents before testing, test stock and futures accounts separately, and allow more than one second between test orders. Do not infer production trading hours or rate limits from these test conditions.
 - US stocks: the [public service terms](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/terms) state that simulation is not offered. Never switch to production merely to make a test work.
-- Testing instructions say to separate stock, futures and sub-brokerage accounts and keep order-test intervals greater than one second. This is a documented test condition, not an established universal production rate limit.
 - Sub-brokerage API eligibility requires manual application through the sales representative; do not assume securities API activation enables every market.
-- The official terms conditionally say that users with functional-testing needs can apply to a relevant KGI unit for a test account. This is not stated as a universal requirement for simulation use.
-- The public documentation does not name that unit, provide a test-account application method, or state whether production credentials can be used in simulation. Keep these points unknown rather than inferring them.
 
 ## CA setup details
 
@@ -80,7 +77,7 @@ Use KGI's current platform-specific certificate setup and environment checks. Ce
    print("kgisuperpy", version("kgisuperpy"))
    ```
 
-2. [SuperPy 執行條件](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms)列出 64 位元 Windows 10 以上版本。另請核對 Python 本身。以 [kgisuperpy 2.1.4](https://pypi.org/project/kgisuperpy/2.1.4/#files) 為例，`pushClient/pyTradeCom.py` 依程序位元數選擇交易橋接 DLL，該 wheel 只附 `tradecom_windows_bridge64.dll`。請使用 x64 Python。
+2. [SuperPy 執行條件](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms)列出 64 位元 Windows 10 以上版本。請同時確認使用 x64 Python。[kgisuperpy 2.1.5](https://pypi.org/project/kgisuperpy/2.1.5/#files) 與 [2.1.4](https://pypi.org/project/kgisuperpy/2.1.4/#files) 的 `pushClient/pyTradeCom.py` 都依程序位元數選擇交易橋接 DLL，兩版 wheel 都只附 x64 版 `tradecom_windows_bridge64.dll`。
 3. 到[凱基憑證中心](https://www.kgi.com.tw/zh-tw/product-overview/invest-with-us/login-voucher)核對「憑證支援元件下載工具」的 Windows 64 位元版及其檢測結果。只有 32 位元工具檢測通過，無法證明 64 位元程序可載入對應元件。[Windows 同一程序內的 DLL 必須匹配程序架構](https://learn.microsoft.com/en-us/windows/win32/winprog64/process-interoperability)。工具、瀏覽器元件和個人憑證要分開確認。
 4. 依官方指引修復後，重開原本的 Python 程序，在原先獲授權的環境確認登入及 CA 訊息。若仍失敗，提供已遮蔽個資的首個錯誤、Windows／Python／SDK 版本和檢測結果給凱基。避免自行註冊來路不明的 DLL 或刪除憑證。
 
@@ -94,10 +91,14 @@ The exact batch cutoff, whether “one day” means a calendar or business day, 
 
 ## Login
 
+**測試環境（`simulation=True`，預設值）目前不能使用正式帳號、密碼或憑證。** 不論市場或帳戶類型，使用測試環境前，請另向凱基索取測試專用帳號、密碼與憑證。尚未取得時請先停止登入，勿自動改連正式環境。
+
+下例的 `test_person_id` 和 `test_person_pwd` 代表測試帳密。測試憑證依提供的說明另行設定。
+
 ```python
 import kgisuperpy as kgi
 
-api = kgi.login(person_id, person_pwd, simulation=True)
+api = kgi.login(test_person_id, test_person_pwd, simulation=True)
 ```
 
 | Parameter | Type | Meaning |
@@ -105,8 +106,6 @@ api = kgi.login(person_id, person_pwd, simulation=True)
 | `person_id` | `str` | User identity number |
 | `person_pwd` | `str` | Account password |
 | `simulation` | `bool` | `True` for simulation; `False` for production; default `True` |
-
-Both environments use the documented `person_id` and `person_pwd` login parameters; simulation is not documented as anonymous or login-free.
 
 <a id="api-suspension"></a>
 
@@ -124,7 +123,7 @@ Both environments use the documented `person_id` and `person_pwd` login paramete
 For production, call only the documented login entry point:
 
 ```python
-api = kgi.login(person_id, person_pwd, simulation=False)
+api = kgi.login(prod_person_id, prod_person_pwd, simulation=False)
 ```
 
 The official successful-login example shows this sequence:

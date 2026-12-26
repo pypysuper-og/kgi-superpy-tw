@@ -2,7 +2,7 @@
 name: kgi-superpy-tw
 description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Guide offline simulation and strategy lifecycle tests (模擬測試、停損停利、離線重播) with optional superpy-test-data. Cover MCP tool design, agent permissions, proposal approval and timeout recovery (工作台授權、提案核准、逾時查詢). Cover deployment on AWS EC2 and Ubuntu, Windows RDP via xrdp, Linux CA setup and GTK desktop apps. Use for 內建校時, quiet markets, quote delay, reconnects, 新單拒單 and 流水號. Use practical cases for requirements, capability discovery, debugging, verification and delivery. Compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows. Exclude unrelated UI design, general broker rankings and strategy profitability advice.
 metadata:
-  version: "1.42.0"
+  version: "1.42.1"
 ---
 
 # KGI SuperPy API
@@ -26,6 +26,7 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 | --- | --- |
 | `api.show_accounts()` or an invented login flag | [`api.show_account()`](references/session.md#login-evidence) lists available accounts. Select the intended account, then check `api.login_info()`. |
 | `api.Quote.set_on_kbar(cb)` or expecting a bar from `subscribe_kbar` | [`api.Quote.set_cb_kbar(cb)`](references/quotes.md#taiwan-quote-inputs), then `api.Quote.subscribe_kbar("0050", 1)`. Check subscription events separately. |
+| `api.Quote.unsubscribe_kbar(...)` | Find the [exact K-bar key](references/quotes.md#cancel-a-processed-subscription) in `api.Quote.get_subscriptions()`, then call `api.Quote.unsubscribe(key)`. Use `api.Quote.unsubscribe_all()` only to clear every subscription on that instance. |
 | `api.Quote.set_event(cb)` for processed quotes | [`api.Quote.set_cb_event(cb)`](references/quote-events.md#subscription-result) for quote status, `api.Order.set_event(cb)` for Taiwan order events. |
 | `api.Data.get_snapshot(50)` | Taiwan snapshot lookup uses `api.Data.get_snapshots(["0050"])`. Preserve leading zeros at input. |
 | `api.Account.get_cash()` | [Taiwan accounting](references/accounts.md#cash-balance) documents settlement and statement queries. Neither supplies the current bank balance. |
@@ -77,7 +78,8 @@ Use these as situational judgment, not a mandatory checklist, persona impersonat
 ## Development invariants
 
 - Use documented public methods, parameters, enums and lifecycle order. Do not invent fallback calls or infer input parameters from returned fields. Private SDK internals, `repr(api)`, `print(api)` and `api._ObjOrder.FIsLogon` are not documented login checks. The documented backtest parameter `_maxtrades` is an explicit exception to the underscore naming heuristic.
-- `kgi.login(person_id, person_pwd, simulation=True)` selects simulation by default; `False` selects production. The [US service terms](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/terms) state that US simulation is unavailable. Never silently switch a test to production.
+- `kgi.login` defaults to [simulation](references/session.md#login) (`simulation=True`). Never use a production account, password or certificate for simulation, regardless of market or account type. Where simulation is available, request a test account, password and certificate from KGI.
+- `simulation=False` selects production. The [US service terms](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/terms) state that US simulation is unavailable. Never silently switch a test to production.
 - This skill authorizes no brokerage effects. Require current explicit authorization before production login or live order/create/update/cancel operations; login-only authorization does not authorize an order. Reuse already-granted scope. Use placeholders or secure runtime input; do not retain credentials or private SDK logs in skill artifacts.
 - Verify [login and account selection](references/session.md#login-evidence) for the current session by market and identity. Never default to the first account or guess from an undocumented flag. Avoid [API suspension](references/session.md#api-suspension) by stopping repeated password attempts, rejected resubmissions and duplicate connections.
 - Register the relevant order callback before submitting. A returned `Trade`, pending operation, acknowledged new order and fill are distinct observations. On an unknown outcome, reconcile using that market's reports; do not resend automatically.
