@@ -71,7 +71,7 @@ The [2.1.5 wrapper](source-verification.md#sdk-215) defaults to `odd_lot=False`.
 
 ### Price flags and later changes
 
-An omitted price can select a limit-up or limit-down flag. In 2.1.5 a flag can start with a zero price and the order report rebuilds price type from `PriceFlagN`. [FinLab](https://github.com/finlab-python/order_executor/pull/74) flagged a risk for later modification or cancellation in 2.1.2. This does not establish a general failure on the current service. If the intended order is a numeric limit at the daily bound and later management is required, verify today's `limit_up` or `limit_down`, tick and eligibility, then submit that explicit price within authorization. Do not silently convert a market or fixed-price instruction. Verify actual amendment and cancellation results in either case.
+An omitted price can select a limit-up or limit-down flag. In 2.1.5 a flag can start with a zero price and the order report rebuilds price type from `PriceFlagN`. Check the returned price type before amending or cancelling a flagged order, including on 2.1.2. If the intended order is a numeric limit at the daily bound and later management is required, verify today's `limit_up` or `limit_down`, tick and eligibility, then submit that explicit price within authorization. Do not silently convert a market or fixed-price instruction. Verify actual amendment and cancellation results in either case.
 
 ## Update and cancel
 

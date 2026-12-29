@@ -2,7 +2,7 @@
 
 ## 目的與假設
 
-本機成交後 OCO 要保護已成交部位，停損／停利觸發後先處理原進場餘單，再依最後可確認部位出場。此案由 OCO 範例的部分成交與撤單測試一般化；不是券商端預掛 OCO 的保證。
+本機成交後 OCO 以已成交部位為保護範圍。停損或停利觸發後，先核對原進場餘單與晚到成交，再按最後可確認的部位處理出場。不可假定券商端已預掛 OCO。
 
 案例在內部一律以整數股表達：進場原單 2,000 股，先成交 1,000 股；已有適用此流程的出場授權，無其他出場預留。送入 SDK 時仍須依市場及整張／零股契約換回正確單位，不可直接套用示範內部股數。
 
@@ -58,4 +58,4 @@ python -B -X utf8 -m unittest discover -s examples -p test_practical_cases.py -v
 
 示範 `CancelLateFill` 是記憶體內的正規化數量／時序模型，沒有真的送單或持久化出場意圖；實際應用必須在 SDK 效果前保存 intent，重啟後核對該意圖及原單。出場部分成交、拒單或未明時保留剩餘量，依已確認策略轉人工或安排下一步，不能從本例推成自動追單。
 
-整張市價 IOC 與盤中零股限價 ROD 是原 OCO 案例的不同執行選擇，不能互相借行情或套用單位。參見 [OCO 參考](../web-oco-application.md)、[交易數量](../orders.md) 與 [官方撤單](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderCancel)。
+整張市價 IOC 與盤中零股限價 ROD 應分開驗證，不可互相借用行情或套用數量單位。參見 [OCO 參考](../web-oco-application.md)、[交易數量](../orders.md) 與 [官方撤單](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderCancel)。

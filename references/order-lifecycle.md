@@ -1,10 +1,6 @@
 # Taiwan order lifecycle and diagnostic evidence
 
-Use for order tests, acknowledgement latency, missing callbacks, or reconciliation.
-Official pages below were checked on 2026-09-05. The observed case uses kgisuperpy
-2.1.1; distinguish its diagnostics from the documented public API contract.
-
-The object/event distinctions below concern Taiwan securities; the pending-only incident remains a historical 2.1.1 observation. Check the public [Trade and Event links](official-index.md#orders) for the affected contract. US and futures workflows must use their own market references.
+Use the Taiwan securities workflow for missing callbacks, acknowledgement latency and reconciliation. Use the corresponding market guide for US and futures orders.
 
 ## Official lifecycle
 
@@ -46,15 +42,26 @@ The 2.1.2 and 2.1.4 Taiwan wrappers used `CNT` for Deal `seqno`, which
 could repeat across partial fills. If the execution ID is missing, retain
 the event and reconcile via [execution reports](taiwan-daily-rules.md#execution-report-identity).
 
+<a id="tw-receipt"></a>
+
+### 台股收單回應與 6002
+
+先讀數字所在的欄位。`format_id` 和 `ErrorCode` 屬於底層訊息，不能假設公開 `Event` 物件也有這兩個屬性。
+
+- 若現有解析紀錄顯示 `format_id=6002`，在 SDK 2.1.1、2.1.2、2.1.4、2.1.5 的台股處理路徑中，這是委託收單回應的格式識別。另讀同筆 `ErrorCode` 和後續操作狀態。其他版本先核對實際解析分支。
+- 若 `6002` 出現在錯誤欄位，改查該市場、訊息類別和版本的錯誤定義。只有裸數字時，從現有呼叫端和已遮蔽紀錄定位欄位。
+- 依請求識別追到相應操作，再用委託書號與逐筆成交識別核對實際結果。沒有書號、缺後續事件或查詢暫空時，保留未明狀態，先查原單。明確的新單拒絕與刪改單失敗分開判斷。
+- 用相同格式、不同錯誤欄位與不同後續回報做離線對照。格式號不決定成敗，收單不等於成交，未明結果不得直接重送。
+
 ## Rejected requests and accepted orders
 
 A Taiwan `NewOrder` explicitly rejected by the broker ends that attempt without an exchange order number. Match the operation using `Event.seqno` and `Operation.nid` when available. Preserve the reason even if the request cannot yet be paired. A subsequent successful submission has its own identity. A missing number or a timeout alone leaves the outcome unknown. A failed cancellation or amendment concerns that operation and can leave the accepted order working.
 
-The [request and order example](cases/tw-rejected-request.md) covers the client design assumption, delayed callbacks and a separate order filling after rejection. The [Event](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/eventObject) and [Trade](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/tradeObject) field descriptions were checked on 2026-12-21.
+When a fill appears after a rejection, [trace the request and original order](cases/tw-rejected-request.md) before assigning it.
 
 ### A mutable operation can briefly read Success
 
-The 2.1.5 Taiwan wrapper sets `Operation.status` to `Success` while processing an order report, then sets it to `Failed` for a nonzero `ErrCode` **before** constructing the callback event. A concurrent reader can see an intermediate value. This does not establish two successive broker notifications. [FinLab](https://github.com/finlab-python/order_executor/pull/74) also described the risk on 2.1.2. Sleeping for a fixed interval cannot prove acceptance.
+The 2.1.5 Taiwan wrapper sets `Operation.status` to `Success` while processing an order report, then sets it to `Failed` for a nonzero `ErrCode` **before** constructing the callback event. A concurrent reader can see an intermediate value. This does not establish two successive broker notifications. Sleeping for a fixed interval cannot prove acceptance.
 
 Match the completed callback to the request and operation. If the observation is incomplete, conflicting or timed out, consult [`api.Account.OrderReport()`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountOrderReport) for the same account, day and request. Check `OrderFunc` (`I` new, `M` reprice, `C` reduce, `D` cancel), identifiers, `ErrCode` and `ErrMsg`. An empty early query leaves the outcome unresolved. Never substitute a different order with the same symbol or infer a fill from new-order acceptance.
 
@@ -103,12 +110,12 @@ attribute by IDs rather than treating every difference as this order's success.
 An unsuccessful baseline is unknown, not an empty table. Empty reports alone do
 not prove that a request was rejected, never delivered or cannot execute later.
 
-The reviewed current Taiwan public documentation did not expose a direct query by
-requestID/nid, forced status refresh, or callback replay method. Do not import the
+Do not assume support for a direct requestID/nid query, forced status refresh
+or callback replay. Confirm the exact method on the target version. Do not import the
 older `superpy.place_order/update_status` interface into the current `kgisuperpy`
 contract. Likewise, US/futures report status definitions are not Taiwan definitions.
 
-## Native SDK logs and observed container shape
+## Native SDK logs and container shape
 
 The official FAQ identifies `kgisuperpy/pushClient` and `kgisuperpy/log` as log
 locations for support. Inspect the actual installed package under the selected
@@ -118,33 +125,23 @@ account identifiers, IPs, certificate/signature material before sharing. A nativ
 Send record proves that code reached a logged send path, not remote acknowledgement.
 An errMsg.ini entry is dictionary text, not evidence that the error occurred.
 
-Observed on 2026-09-05 with 2.1.1: `get_trades(True)` returned `{'無效單': []}`.
-This is not the simple dict[str, Trade] shape shown in the public reference. For
-diagnostic capture preserve nested dict/list/tuple containers and actual Trade
-items; keep an unknown leaf's type and diagnostic representation rather than a
-fabricated null-filled Trade. Separate dictionary-entry count, actual Trade count
-and unparsed-item count. An empty invalid-order category contains zero orders and
-is not rejection evidence. Raw repr is diagnostic only, not trading application logic.
+For `get_trades(True)`, count actual Trade objects separately from container keys.
+In 2.1.1 a result such as `{'無效單': []}` can contain zero Trade objects.
+Follow nested dictionaries, lists and tuples. Count unknown leaves separately and
+retain only their safe type information. An empty category is not a rejection.
 
-## Boundaries learned from the pending-only case
+## Pending without a final result
 
-A production test with Common/CASH/ROD returned NewOrder/Pending but received no
-callbacks in 30 seconds, had no order_id or msg, and returned empty before/after
-reports and no active trades. A native log contained the order's Send record.
-This establishes an unresolved pending-only observation, not its cause. It does
-not establish that weekends or quantities cause silent rejection. Deal queries
-were identified as additional surfaces but were not executed in that case.
+A local Send record, a Pending operation and a timeout without callbacks do not
+prove rejection or exchange receipt. Check callback registration and errors,
+the original operation, order and execution reports, tracked trades and deals.
+Preserve an unresolved outcome until the evidence identifies the result.
+Do not infer a weekend restriction, change quantity or place another order to test a theory.
 
-Quantity: the current create_order table says only "stock quantity". Its successful
-Common examples use small qty values (including qty=1 in the service-terms example),
-consistent with board-lot units. Do not change qty=1 to 1000 merely because one lot
-equals 1000 shares. Keep this example-supported interpretation distinct from an
-explicit unit guarantee; clarify with the provider when the decision depends on it.
-
-For current Taiwan API orders, use the [applicable session](orders.md#tw-session).
-The simulation service window and legacy 1.0.4 `PreSubmitted` state do not
-establish support for production reservations. The cause of the historical
-pending-only observation remains unknown.
+Check the [Taiwan session and lot mode](orders.md#tw-session) before interpreting
+`qty`. Do not change a Common order from 1 to 1000 solely because one board
+lot contains 1000 shares. Simulation hours and legacy states do not establish
+production reservation support.
 
 ## Sources
 

@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="#quick-start">快速開始</a> ·
-  <a href="#try-it">直接試問</a> ·
+  <a href="#try-it">常見問題</a> ·
   <a href="#coverage">涵蓋範圍</a> ·
   <a href="#references">文件導覽</a> ·
   <a href="CONTRIBUTING.md">一起貢獻</a>
@@ -54,7 +54,7 @@
 | 想讓 AI 幫忙整理工作台，又希望保留決定權 | 限定 MCP 工具能讀取的資料，設計預覽與本人核准流程，逾時後仍能查回結果 |
 | 畫面資訊很多，卻不知道現在能做什麼 | 依使用情境整理資訊層級、操作回饋與監控視圖 |
 
-與 AI 協作時，也多一份**實務工程夥伴**的思考：從需求與資料能力盤點，到除錯、驗證、恢復與交付，提醒助手檢查功能目的、必要假設及真正使用的流程，按情境選用工具與其他工程 skills。策略與取捨仍由你決定；實際程式仍需依你的 SDK 版本與環境驗證。
+遇到異常時，助手會沿著現有程式和可用紀錄，找出第一個出錯的步驟。在授權範圍內修正後，以相同條件驗證，並確認原本能使用的功能仍可繼續。
 
 <a id="quick-start"></a>
 
@@ -66,14 +66,7 @@
 
 也可從 [最新發行版](https://github.com/pypysuper-og/kgi-superpy-tw/releases/latest) 下載完整 Skill，依使用工具的安裝方式載入。
 
-**在 Codex 對話中安裝**
-
-```text
-請使用 $skill-installer，從 https://github.com/pypysuper-og/kgi-superpy-tw
-安裝 repo 根目錄的 skill，名稱為 kgi-superpy-tw。
-```
-
-**或在 Windows PowerShell 手動安裝**（需先安裝 Git）：
+**在 Windows PowerShell 安裝**（需先安裝 Git）
 
 ```powershell
 $skillDir = Join-Path $HOME '.agents\skills\kgi-superpy-tw'
@@ -89,25 +82,13 @@ Codex 的使用者層級 Skill 目錄為 `~/.agents/skills`；安裝後若尚未
 
 其他支援 `SKILL.md` 的 AI 開發工具，可依各工具的安裝規則載入完整資料夾；工具間的自動觸發與顯示設定可能不同，本 repo 不宣稱已逐一驗證。
 
-### 2. 用一個明確的需求開始
+### 2. 依工作使用
 
-```text
-請使用 $kgi-superpy-tw，幫我規劃台股行情查詢工具。
-先說明必要環境、登入與選帳號順序，再產生程式骨架。
-這次只做程式開發，不執行登入或下單；不確定的 API 請標出文件依據。
-```
+支援自動選用的工具可依 SuperPy 相關任務載入這份 Skill。也可以用 `$kgi-superpy-tw` 指定。單一方法查詢直接核對所屬市場與版本。登入、行情和委託異常可從[問題排查](references/diagnostics-support.md)開始。
 
-你也可以直接說「幫我用凱基 SuperPy 寫一個……」，由支援自動選用 Skill 的助手判斷是否載入。明確指定 `$kgi-superpy-tw` 最容易確認使用的是這份指引。
+### 3. 離線驗證策略
 
-### 3. 想先離線試跑？選一段交易流程
-
-週末改了停損條件，怎麼確認賣出一張後，程式還記得手上剩下兩張？先用[內建行情跑一輪策略](references/simulation-testing.md)，或搭配 [SuperPy 離線測試資料庫](https://github.com/pypysuper-og/superpy-test-data) 重播台股與美股複委託案例。兩種方式都不需要登入。
-
-```text
-請使用 $kgi-superpy-tw，把合成行情接到我的台股停損策略。
-買進 3,000 股後，分別測沒觸發、觸發但未成交、只賣出 1,000 股。
-讓同一筆成交回報兩次，核對出場單數與剩餘持股。全程離線。
-```
+使用[內建行情](references/simulation-testing.md)驗證觸發、部分成交、剩餘持股和重播。需要更多合成資料時，可搭配 [SuperPy 離線測試資料庫](https://github.com/pypysuper-og/superpy-test-data)。兩種方式都不需要登入。
 
 資料包可以[另外下載](https://github.com/pypysuper-og/superpy-test-data/releases/latest)。解壓後將 `superpy-test-data` 放在工作區根目錄，或用 `SUPERPY_TEST_DATA` 指定包含 `catalog.json` 的目錄。詳見[離線案例選用與驗證](references/offline-data.md)。平常查 API 不需要安裝資料包。
 
@@ -123,47 +104,16 @@ python -m pip install kgisuperpy
 
 <a id="try-it"></a>
 
-## 複製這些提問，開始做你的工具
+## 常見問題
 
-**行情工具**
-
-```text
-請使用 $kgi-superpy-tw，規劃台股即時行情小工具。
-我要訂閱成交與五檔，請說明回呼註冊、訂閱／取消訂閱與斷線恢復流程。
-先產生程式與離線驗證方式，不連線券商。
-```
-
-**跨市場程式檢查**
-
-```text
-請使用 $kgi-superpy-tw，檢查這段美股複委託程式。
-確認選帳號、改單方式與委託識別，參考單號晚到的案例檢查後續處理。
-請列出文件依據與待確認事項，不執行交易。
-```
-
-**交易介面與 UIUX**
-
-```text
-請使用 $kgi-superpy-tw，改善我的台股部位監控介面。
-保留現有策略，依介面的用途安排摘要與明細，清楚呈現部位、出場條件與監控狀態。
-先用假資料走過實際操作，檢查畫面與狀態是否一致，不連線券商。
-```
-
-**讓 Agent 協助操作工作台**
-
-```text
-請使用 $kgi-superpy-tw，替我的 SuperPy 工作台設計 MCP。
-使用者可以先開放功能，等要查持股時再登入。Agent 只能預覽整理方案，不能代我核准。
-用離線案例示範查詢很慢、換帳戶或我先改了設定時，畫面和 Agent 會看到什麼。
-```
-
-**除錯與維護**
-
-```text
-請使用 $kgi-superpy-tw，協助分析已去識別化的委託事件。
-撤單送出後又收到成交，請釐清狀態機、模組分工與事件順序。
-參考實務案例提出查核與離線重現方式，不執行交易或自動重送。
-```
+| 遇到的狀況 | 先查哪裡 |
+| --- | --- |
+| 憑證看得到，仍無法登入 | [Windows 元件與簽章](references/session.md#windows-ca) · [Linux 設定與讀取](references/aws-linux-deployment.md#linux-ca-errors) |
+| CA 通過但缺行情物件 | [HTTPS、Token 與初始化](references/session.md#https-token) |
+| 整股與零股只更新一路，或畫面停住 | [訂閱分流](references/quotes.md#dual-streams) · [行情時效與重連](references/cases/quiet-market.md) |
+| 委託沒有書號，或相同成交看起來重複 | [收單與後續回報](references/order-lifecycle.md#tw-receipt) · [逐筆成交核對](references/taiwan-daily-rules.md#execution-report-identity) |
+| 持股總量正確但可用數量不同 | [持股歸屬、預留量與在途單](references/application-state-models.md#allocation) |
+| 圖表範圍不完整，或工作台預覽逾時 | [資料覆蓋](references/data-and-backtest.md#coverage) · [查回原操作](references/cases/mcp-delayed-result.md) |
 
 <a id="coverage"></a>
 
@@ -176,7 +126,7 @@ python -m pip install kgisuperpy
 | 國內期貨／選擇權 | `FutOrder`／`FutAccount`、`FutQuote`、原始行情與歷史資料 | 行情別名與實際交易契約需分開處理 |
 | 海外期貨／選擇權 | `OvfutOrder`／`OvfutAccount`、商品契約與回報 | 此 Skill 尚未建立海外行情／歷史資料介面的文件契約 |
 
-美股網格與 Super Powers 的案例示範如何讓 Agent 提出變更、由使用者決定是否套用。其他案例涵蓋美股委託單號晚到、台股部位資料未齊，以及 OCO（停損／停利擇一觸發）撤單途中又收到成交等情境。你可以用合成資料離線練習。這些是應用設計與學習材料，沒有附可直接啟動的交易應用，也不代表券商端提供 OCO 服務。
+工作台串接要分開處理權限、預覽、核准和實際生效。離線範例可用來核對美股單號晚到、參考資料缺漏及撤單途中收到成交。成交後 OCO 屬於本機應用設計，需另行確認所用市場的交易能力。
 
 <a id="references"></a>
 
@@ -194,11 +144,11 @@ python -m pip install kgisuperpy
 | 美股、國內期權、海外期權 | [美股複委託](references/us-stocks.md) · [國內期權](references/domestic-futures.md) · [海外期權](references/overseas-futures.md) |
 | 行情訂閱、延遲與恢復 | [行情](references/quotes.md) · [連線事件](references/quote-events.md) · [內建校時](references/market-clock.md) · [個股沒動怎麼判斷](references/cases/quiet-market.md) |
 | 當日商品資料、更新重試與回測 | [當日資料與操作檢查](references/taiwan-daily-rules.md) · [資料與回測](references/data-and-backtest.md) |
-| 操作追查與支援 | [診斷與支援](references/diagnostics-support.md) |
+| 登入、行情與交易排查 | [定位失敗點](references/diagnostics-support.md#locate) · [操作紀錄與遮蔽](references/diagnostics-support.md#logging) |
 | 實務案例、狀態機與模組互動 | [串接開發實務](references/practical-development.md) · [狀態與模組協作](references/application-state-models.md) · [本機 Web OCO 案例](references/web-oco-application.md) |
-| 交易介面與設計取捨 | [交易 UIUX 指南](references/trading-uiux.md) · [前端演進](references/frontend-evolution.md) |
+| 交易介面與操作回饋 | [交易 UIUX 指南](references/trading-uiux.md) · [前端配置](references/frontend-evolution.md) |
 | 讓 Agent 連到工作台 | [MCP 設計指南](references/agent-mcp-design.md) · [工作區與授權](references/cases/mcp-authorization-lifecycle.md) · [慢預覽與結果查回](references/cases/mcp-delayed-result.md) |
-| 與 AI 釐清需求、除錯、驗證與交付 | [實務工程夥伴](references/human-agent-development.md) · [串接工程工作流](references/integration-engineering-workflow.md) |
+| 檢查策略行為與操作條件 | [操作限制](references/human-agent-development.md) · [串接與驗證](references/integration-engineering-workflow.md) |
 | 來源查證與適用範圍 | [來源與驗證](references/source-verification.md) · [官方連結索引](references/official-index.md) |
 
 README 與使用情境採繁體中文；部分技術參考採英文，保留 API 拼字與欄位名稱，方便助手查閱及程式對照。你仍可要求助手全程以繁體中文解釋。

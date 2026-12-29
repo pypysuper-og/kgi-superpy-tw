@@ -4,7 +4,14 @@ Use the public catalog links below and the target SDK to confirm dataset contrac
 
 For Taiwan product metadata and price limits, see [daily data and operation guards](taiwan-daily-rules.md). Set refresh policies by field, source and consumer. Daily reference data, live quotes and account state each have their own validity conditions.
 
-The public Taiwan Data/MSMP catalogs were checked for the index-specific entries below on 2026-11-02. Runtime observations are labeled separately from those documented call shapes.
+<a id="coverage"></a>
+
+## 核對資料是否足以完成任務
+
+1. 按目標市場、商品範圍、交易日、頻率及所需歷史長度查實際介面和當次權限。核對參數、欄位、單位、時間戳與更新方式。商品查得到、行情能訂閱、歷史能讀取、特定時段能下某種委託，各自查證。
+2. 查回傳值是否覆蓋指定範圍。對齊交易日與標的後，統計去重、排除無效欄位及缺口後的有效樣本，確認計算所需的連續區間。分開處理參數錯誤、拒絕存取、尚待更新、部分覆蓋和確認不支援。
+3. 若資料不足，先查已授權且語意相符的替代來源。缺口未解時保留受影響的結果待查，其餘功能可繼續。不得以示範資料、少數自選股或不同頻率冒充指定範圍。
+4. 用「列數足夠但中間缺資料」和「補齊後符合條件」驗證。沿轉換、快取、計算與顯示找到真正使用資料的地方。涉及[工作台工具](agent-mcp-design.md)時，核對指定視窗的標的、時間範圍與實際結果。
 
 ## Data
 
@@ -50,18 +57,18 @@ Get the exact current catalog via `api.Data.get_table()` before using a dataset 
 
 ### Taiwan sector and stock flow
 
-For a dashboard, check the market, classification, unit, as-of time and requested history for each series. The following are Taiwan SDK 2.1.4 observations and argument checks. Recheck the [Data catalog](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/getTable), the target account's available tables and returned columns before extending them to another environment.
+For a dashboard, check the market, classification, unit, as-of time and requested history for each series. For SDK 2.1.4 and other target versions, check the [Data catalog](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/getTable), the target account's available tables and returned columns before computing a result.
 
 | Requested result | What to check |
 | --- | --- |
-| Sector ranking and trend | The observed `粗產業多(盤中)` and `粗產業空(盤中)` snapshots included `市場別`, `名稱`, `淨流`, `淨比`, `總市值` and `市值漲跌幅`. Keep markets separate and check overlap before combining lists. Record timestamped snapshots for trends. A single snapshot cannot recreate the earlier path. |
+| Sector ranking and trend | For `粗產業多(盤中)` and `粗產業空(盤中)`, verify `市場別`, `名稱`, `淨流`, `淨比`, `總市值` and `市值漲跌幅`. Keep markets separate and check overlap before combining lists. Record timestamped snapshots for trends. A single snapshot cannot recreate the earlier path. |
 | Constituents | Pass a value from `台股產業對照表` → `指數彙編分類` to `產業個股清單`. A display label or `產業名稱` may denote a broader group. Compare the returned symbol set with the classification before inferring missing coverage from a failed lookup. |
-| Stock volume ratio | `取得個股盤中內外盤-含興櫃` returned volume fields `内盤` and `外盤`. Check the actual spelling, including `内` versus `內`. One possible convention is `100 × outer / (inner + outer)` percent, undefined at zero total. These counts alone cannot determine a cash amount. |
+| Stock volume ratio | Check the volume fields `内盤` and `外盤` in `取得個股盤中內外盤-含興櫃`, including the spelling `内` versus `內`. One possible convention is `100 × outer / (inner + outer)` percent, undefined at zero total. These counts alone cannot determine a cash amount. |
 | Stock net flow | `取得今日即時成交明細(含五檔報價)` takes a symbol. Check the returned trading date, trade sequence, price, incremental size, best bid and ask. A book in the same row does not establish that it preceded the trade. Sector flow and institutional net purchases measure different things. |
 
 **When a quote-based estimate is acceptable.** Align each distinct regular trade to a fresh pre-trade book for the same symbol and lot type. Require valid positive prices and bid below ask. At or above ask, count buyer-initiated value. At or below bid, count seller-initiated value. Keep inside-spread trades, missing sides, invalid placeholders and ambiguous ordering unclassified. Separate auctions and exclude simulated matches. Report unclassified coverage. Verify share versus lot units before multiplying price by size. Sum buyer-initiated value less seller-initiated value per five minutes, then accumulate within the trading day. This is an estimate, with no guarantee of matching another platform.
 
-**Test history separately.** Request a previous trading day and inspect actual row dates. The observed `取得歷史5分K(指定當日)` bars had price and volume without the trade-time book. They cannot recover trade direction. Check for an equivalent historical net series, directional trade values or replayable trades with quotes. If none is available under the target access, disclose that the series starts with local collection. Persist daily results and flag incomplete days. A full month at launch requires prior coverage.
+**Test history separately.** Request a previous trading day and inspect actual row dates. If `取得歷史5分K(指定當日)` supplies only price and volume without the trade-time book, do not infer trade direction from the bars. Check for an equivalent historical net series, directional trade values or replayable trades with quotes. If none is available under the target access, disclose that the series starts with local collection. Persist daily results and flag incomplete days. A full month at launch requires prior coverage.
 
 **Reconcile a sample.** Compare unique trade volume and turnover with a same-session snapshot using matched units and scope. For moving totals, query before and after the detail sample or repeat after close. Matching totals alone leave direction and quote ordering unverified. Distinguish a missing field, a denied query, an empty result and a date mismatch.
 
@@ -87,25 +94,11 @@ Keep the identifier namespaces separate:
 - A symbol accepted by a Data dataset does not establish acceptance by `Quote.subscribe_tick` or `Quote.subscribe_kbar`. The official [K-bar subscription page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSubscribeKbar) demonstrates a stock; it does not establish index subscriptions.
 - The [MSMP catalog](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/getMSMPTable) lists `TSE` and `OTC`, with weekly/monthly variants, as **table names**. For example, `api.MSMP.get("TSE", "Close")` uses a table and field. Do not pass those table names to Quote as inferred index symbols; no MSMP runtime result is claimed here.
 
-### SDK 2.1.2 observations on 2026-11-02
+### 查詢指數時的對照方式
 
-An after-hours check used Python 3.13.5 and SDK 2.1.2. The following is a sanitized result summary, not a general service guarantee:
-
-| Surface and inputs | Y9999 / OTC99 | Stock control: 2330 |
-| --- | --- | --- |
-| `Quote.subscribe_tick(symbol, odd_lot=False)` | Both stopped by local SDK symbol validation before subscription; no server acceptance observed | Subscription accepted; one callback received |
-| `Data.get("取得即時分K(最後交易日)", symbol, 1)` | Both returned empty DataFrames | 266 rows, 11 columns; source `datetime` 2026-11-02 09:01–13:30 |
-| Same latest-day dataset, 5 minutes | Both returned empty DataFrames | 54 rows, 11 columns; source `datetime` 2026-11-02 09:05–13:30 |
-| `Data.get(daily_table, symbol)`, using the exact daily dataset above | Each returned 1,000 rows × 14 columns; source dates 2022-09-14 through 2026-11-02 | Same shape and source date range |
-| `Data.get("取得歷史分K(含加權/櫃買指數)", symbol, minutes)`, separately at 1 and 5 minutes | All four calls raised SDK `FORBIDDEN` (`D403`); no minute data retrieved | Both calls had the same access denial |
-
-All six latest-day Data calls ran in the same session. The nonempty stock control rules out a blanket conclusion that this dataset returns no after-hours data; the four empty index results remain specific to those symbols, dataset, version and observation. Preserve the SDK's timezone-naive source timestamps without claiming a timezone conversion.
-
-The daily and historical-minute calls ran in a later single session. The daily results establish that both index symbols have retrievable daily history in this dataset. The observed 1,000 rows and start date are a returned sample, not a promise about retention or pagination. Weekly/monthly retrieval was not tested.
-
-All six historical-minute attempts, including the stock control, were denied access in that session. Verify the dataset/service entitlement with KGI before another attempt; do not retry unchanged calls, guess replacement symbols or bypass the denial. This does not establish invalid index symbols, absence of index minute history, or a denial affecting every user. `D403` is the SDK mapping for `FORBIDDEN`; no separate raw HTTP status was captured. The public catalog establishes the call shape, while a successful historical-minute payload remains unverified here.
-
-This check did not verify `SWQuote`, index `Quote.subscribe_kbar`, alternative index symbols or continuous intraday refresh. Do not turn local symbol validation into a server rejection, or an empty DataFrame into permanent non-support. Confirm the intended index interface and symbol with KGI before promising a live index feed; do not silently substitute a futures contract or ETF.
+- 在同一工作階段，對指數與已知可用的商品分別查詢相同資料集。固定頻率和其他參數，核對回傳欄位、實際起訖時間與有效筆數。來源時間沒有時區資訊時，先確認時區再換算。
+- 區分本機代碼驗證失敗、伺服器拒絕、成功但空表和有資料。遇到 `FORBIDDEN`（`D403`）先核對該資料集權限，停止原樣重試。若對照也遭拒，不能判定指數代碼錯誤。
+- 最新交易日、歷史分 K、日線與即時訂閱各自驗證。單次的回傳筆數不保證保留期間，單次空表也不足以排除其他介面。比較前一交易日資料時讀取實際資料日期，不只看表名。
 
 ## MSMP and ProboDataFrame
 

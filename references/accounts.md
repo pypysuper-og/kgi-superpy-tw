@@ -34,7 +34,7 @@ Key schema groups:
 
 <a id="cash-balance"></a>
 
-### Cash balance
+### Cash balance and settlement queries
 
 The [Taiwan account methods](official-index.md#account) and [2.1.5](source-verification.md#sdk-215) `api.Account` surface expose no current bank cash balance query. Do not invent `get_cash()`. `BalanceStatement` is a statement, `SettleAmt` and `SettleAmtTrial` concern settlements, and `Order.TSECreditInfo` concerns credit. None is available cash. Ask which amount the user needs. For bank cash, use a separately authorized source with currency and as-of time, or report unavailable. Never fill the gap with zero, inventory value or a US buying-power figure.
 

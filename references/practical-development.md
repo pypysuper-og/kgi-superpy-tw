@@ -1,11 +1,12 @@
-# SuperPy 串接開發實務：台美股首版
+# SuperPy 應用開發與排查索引
 
-這份實務篇把 API 契約、狀態協作、故障案例與可執行離線檢查連在一起。案例主要來自台美股工作台的開發、隔離重現與諮詢經驗，尚未形成期貨實務案例庫；API 的適用版本與查證方式見 [來源與驗證](source-verification.md)。
-
-## 從手上的問題選入口
+依問題選讀一條路徑。單一 API 查詢、格式修改或已明確的小修正，直接查對應介面。各市場的欄位和限制依[適用版本](source-verification.md)核對。
 
 | 現在要完成什麼 | 讀取材料 |
 | --- | --- |
+| 從故障症狀找出第一個失敗步驟 | [問題排查與操作紀錄](diagnostics-support.md#locate) |
+| 持股總量正確，但可用量或分配有差異 | [部位歸屬與原單](application-state-models.md#allocation) |
+| 數據查得到，但畫面範圍或統計結果不對 | [資料覆蓋與權限](data-and-backtest.md#coverage) |
 | 決定功能由哪些模組管理、狀態如何互動 | [狀態與模組協作](application-state-models.md) |
 | 讓 Agent 使用 SuperPy 工作台，限制能讀、能提案或能執行的範圍 | [應用程式 MCP 設計](agent-mcp-design.md) · [工作區與授權](cases/mcp-authorization-lifecycle.md) |
 | 預覽或本人核准後等不到結果，擔心重送或部位重複入帳 | [慢預覽與結果查回](cases/mcp-delayed-result.md) |
@@ -15,19 +16,15 @@
 | 美股同步返回沒有單號，稍後才收到回報 | [延遲識別與成交入帳](cases/us-delayed-identity.md) |
 | 停損觸發、撤餘單，但又收到進場成交 | [撤單與晚到成交](cases/oco-cancel-late-fill.md) |
 | 外部成交已存在，參考資料卻不可用 | [先觀察入帳，再判斷出場資格](cases/observe-before-eligibility.md) |
-| 與 AI 協作，檢查假設、需求或驗收是否走偏 | [實務工程夥伴與人機協作](human-agent-development.md) |
+| 確認操作限制是否符合原本策略 | [檢查操作條件與產品行為](human-agent-development.md) |
 | 釐清平台能力、資料鏈、除錯、驗證或交付接點 | [串接工程工作流](integration-engineering-workflow.md)；依問題選讀，工具可按需採用 |
 | 設計交易前端，取捨摘要與明細視圖、設定流程與通知 | [前端演進與設計方法](frontend-evolution.md)，操作契約沿用 [UIUX 指南](trading-uiux.md) |
 | 擴充功能後，想從行情觸發一路測到委託、成交與剩餘持股 | [策略模擬測試與反例](simulation-testing.md) |
-| 選測試層級、重播事件或判讀前後測 | [測試、重播與成效評估](testing-and-replay.md) |
+| 選擇測試範圍與重播事件 | [測試與重播](testing-and-replay.md) |
 
-簡短 API 查詢、純格式修改或已明確的小修正，直接使用對應 API／介面參考即可。這份索引不要求完整讀完、建立工作台或新增工程機制。
+## 離線驗證
 
-## 如何閱讀案例
-
-每個案例都交代使用目的、假設、狀態與責任、事件順序、錯誤模式、處理方式、離線命令及證據限制。範例中的事件與商品全部是合成資料；數量在示範模型邊界已正規化為整數股。正式 SDK adapter 必須另行驗證原始數量、單號、帳戶、交易別與時區。
-
-單號、撤單與出場條件的可執行模型在 [practical_cases.py](../examples/practical_cases.py)，反例檢查在 [test_practical_cases.py](../examples/test_practical_cases.py)。MCP 的[工作台模型](../examples/mcp_workflow.py)另附[驗收情境](../evals/mcp-design-cases.json)。這些教學模型不匯入 SDK、不連網、不呼叫券商。原工作台的部署與真實券商能力，仍需由各應用版本自己的證據支持。
+用[委託和部位範例](../examples/practical_cases.py)及其[行為檢查](../examples/test_practical_cases.py)驗證單號晚到、撤單與出場條件。用[工作台範例](../examples/mcp_workflow.py)驗證 MCP 操作。範例使用合成資料，接回實際 SDK 前核對市場、帳戶、原始單位、識別與時區。
 
 ## 保留策略差異
 

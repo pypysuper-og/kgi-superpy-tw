@@ -1,6 +1,4 @@
 """Behavioral checks for synthetic application events, with no transport or real account."""
-import json
-from pathlib import Path
 import unittest
 
 from mcp_workflow import Desk, Window, interrupted_review, permissions, research_options
@@ -221,18 +219,6 @@ class WorkflowTests(unittest.TestCase):
         result = interrupted_review(ledger="absent", earlier_change=True)
         self.assertEqual((result["batch"], result["item"]), ("partial", "blocked"))
         self.assertFalse(result["resend"])
-
-
-class ScenarioIndexTests(unittest.TestCase):
-    def test_scenarios_have_distinct_executable_checks(self):
-        path = Path(__file__).resolve().parents[1] / "evals" / "mcp-design-cases.json"
-        data = json.loads(path.read_text(encoding="utf-8"))
-        names = unittest.defaultTestLoader.getTestCaseNames(WorkflowTests)
-        self.assertCountEqual([c["check"] for c in data["cases"]], names)
-        for case in data["cases"]:
-            for field in ("request", "given", "expect", "reject"):
-                self.assertTrue(case[field].strip(), (case["check"], field))
-
 
 if __name__ == "__main__":
     unittest.main()

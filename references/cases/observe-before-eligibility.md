@@ -1,10 +1,10 @@
-# 案例：參考資料缺漏，成交仍要入帳並可見
+# 參考資料不齊時，分開處理成交、持股與出場
 
-## 主用途與歷史教訓
+## 先確認監控範圍
 
-工具的主要工作是監控指定帳戶由其他平台產生的成交，並依條件處理出場。諮詢檢視曾發現：reference 驗證放在登入或讀回報之前，資料缺漏會連觀察都被阻擋；另有 `PENDING / MANAGED` 同時承擔部位納管及自動出場資格的語意。
+若任務包含觀察其他平台的成交，先接收、核對及保存獲准納管的事實。不要把只有出場才用得到的參考資料放在讀取回報之前。若只管理本程式開倉，保留既有邊界。依[持股歸屬與可動用量](../application-state-models.md#allocation)核對隔夜部位、當日新增、舊單及預留量。
 
-本案例提出可採用的分離設計，並以新寫的合成模型驗證。它不聲稱原諮詢程式已完成修復，具體納管範圍及後到 reference 是否可自動恢復仍由當下需求決定。
+離線重播「跨日保留部位、當日新成交、昨日委託仍未終結」。即使參考價已恢復，也要核對未結原單和可用量。確認後只處理符合範圍的部位，保留人工停止。
 
 ## 事件時間線
 
@@ -36,11 +36,9 @@ flowchart TD
 
 資料健康是資格的輸入，不覆蓋已確認的交易事實。沒有自動出場資格的部位，也應出現在畫面、查詢及重啟後狀態中。其他平台的進場不由這個監控工具重新核准或否認。
 
-## 對 guard 做第一性檢查
+## 核對限制條件
 
 先確認 guard 想保護什麼：合法價格、當沖資格、當日規則，還是僅確認下載時間？官方 `Contract.update_date` 描述為更新時間，不能直接當作規則生效交易日。應以可核實的適用規則與來源判斷；證據仍不足時，阻擋依賴它的新效果，保留不依賴它的觀察與記帳。
-
-適用於這個外部成交監控用途的拆分，不會自動改寫其他產品的進場政策。若需求其實是僅管理本程式開倉，先保留其納管邊界，再釐清擴充。
 
 ## 可執行檢查
 
@@ -53,4 +51,4 @@ python -B -X utf8 -m unittest discover -s examples -p test_practical_cases.py -v
 
 模型的輸入已完成帳戶／交易日／交易類別驗證；它不解析原始 SDK 回報，沒有下單方法。`plan_exit` 只形成數量計畫，不是已送出委託。正式應用仍需驗證帳戶資料、原單與預留量、效果前檢查及回報延續。
 
-官方依據：[成交查詢](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountExecReport)、[商品資訊](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderContract)。延伸：[狀態與模組](../application-state-models.md)、[人機協作](../human-agent-development.md)。
+對照[成交查詢](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountExecReport)與[商品資訊](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/orderContract)的欄位定義，確認[動作限制](../human-agent-development.md)適用的範圍。

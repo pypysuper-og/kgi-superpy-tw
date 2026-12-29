@@ -100,29 +100,6 @@ or channel proves all of them; do not force unrelated modules into one release.
 Before retirement or cleanup, establish active use, references, rebuildability,
 preservation and task authority. Stop at uncertainty rather than deleting by age.
 
-## Select optional assistance by need
+## Work with the existing environment
 
-| Need | Useful capability when available | Direct alternative |
-| --- | --- | --- |
-| Locate a cross-file data or control path | Current CodeGraph index; `codegraph-first-navigation` | Targeted source/caller search and confirmation |
-| Resolve material behavior or ownership | `engineering-specification` | Short observable contract and unresolved choices |
-| Diagnose an unknown failure | `engineering-debugging` | One hypothesis and discriminating local probe |
-| Implement a clear authorized change | `engineering-implementation` | Small coherent change and affected checks |
-| Assess recovery, readiness or green-tests/broken-use | `completeness-and-test-synthesis` | Exercise the missing seam or user continuation |
-| Preserve a recurring defect | `incident-to-regression` | Minimal redacted fixture and a discriminating check |
-| Maintain dependency or candidate boundaries | `modular-evolution`; the project's chosen manager, such as uv for Python | Reuse isolated, locked inputs and inspect active references |
-| Assess a Windows delivery claim | `windows-sac-compatibility` | Payload/signature inventory and explicit evidence limits |
-| Need genuinely independent bounded work | `baton-fanout-skill`, under current dispatch authority | Main agent works directly when independence adds no value |
-| Navigate a long task | Existing project record or optional Context Canvas | Compact source/evidence pointers |
-
-The specification, debugging, implementation, evidence, regression and navigation
-names above refer to independently selectable skills in the community
-[Smart Agentic Engineering Toolkit](https://github.com/phenomenoner/smart-agentic-engineering-toolkit).
-Other entries name tools or separate skills that may be available in the target
-environment; their presence is not assumed. Inspect the actual version and
-instructions rather than constructing a missing command or installing a dependency.
-
-These capabilities are optional. Inspect their current trigger, availability and
-authority before use; do not install them, copy their full rules, dispatch workers
-or activate a review chain merely because this guide mentions them. Keep model
-and provider choices with the current user and runtime.
+Use the project’s own dependency manager, tests and diagnostics. Locate the active caller and verify the result at the consuming feature. When debugging, follow [the first failing operation](diagnostics-support.md#locate). A missing optional tool does not justify installing new infrastructure or widening access.

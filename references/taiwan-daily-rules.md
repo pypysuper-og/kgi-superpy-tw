@@ -128,7 +128,7 @@ def contract_action(now: datetime, fetched_at: datetime | None) -> str:
 
 ## 限空拒單與恢復洗價
 
-依當日市場、商品及交易類型查核 `MarkM`、適用的公告與券商回報。收到價格限制的拒單時，保存該筆新單的交易日、方向、交易別、`ErrCode`、`ErrMsg` 和引用的平盤價。實際案例曾回報 `MAT0025` 與「融券賣出單價須高於平盤價」。辨識時同時核對錯誤訊息和同筆委託身分，平盤價缺失或有矛盾時保留待確認。 [證交所借券及融券價格限制問答](https://www.twse.com.tw/zh/products/sbl/qa.html) · [SuperPy 委託回報](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountOrderReport)
+依當日市場、商品及交易類型查核 `MarkM`、適用的公告與券商回報。收到價格限制的拒單時，保存該筆新單的交易日、方向、交易別、`ErrCode`、`ErrMsg` 和引用的平盤價。若收到 `MAT0025` 與「融券賣出單價須高於平盤價」，先核對該訊息所屬的操作及原單，平盤價缺失或有矛盾時保留待確認。 [證交所借券及融券價格限制問答](https://www.twse.com.tw/zh/products/sbl/qa.html) · [SuperPy 委託回報](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/accountOrderReport)
 
 採用自動洗價（隨行情重新計價）的策略，可在確認這類拒單後暫停受影響標的的融券出場送單與洗價。已受理原單、成交回報、行情與未實現損益繼續追蹤。畫面標示暫停原因、已知平盤價與等待條件。收到拒單後的新有效整股成交達平盤或以上，才重新評估既有出場條件。五檔、試撮、舊價及過時成交可依用途顯示，恢復條件使用同盤別的新有效成交。 [SuperPy 行情盤別與成交事件](quotes.md#keep-taiwan-whole-lot-and-intraday-odd-lot-data-separate)
 

@@ -60,7 +60,7 @@ Subscribe to both Tick and BidAsk when the strategy uses trade and book conditio
 
 Data history, latest-trading-day Data and streaming Quote are separate surfaces. A Data symbol is not automatically a Quote product, and `Order.contract()` is not a complete catalog of all Data/index symbols. MSMP `TSE`/`OTC` are table names, not established subscription symbols.
 
-The official `subscribe_kbar` stock example does not establish index support. For Y9999/OTC99, see the [dataset boundaries and SDK 2.1.2 observations](data-and-backtest.md#taiwan-indices-dataset-and-symbol-boundaries). Distinguish local validation, server subscription acceptance and callbacks; an after-hours callback does not prove continuous market-hours updates. Do not extend a processed Tick result to `SWQuote` or index K-bar subscriptions without testing that surface.
+An example for a stock does not establish index support. For Y9999/OTC99, check [dataset and symbol boundaries](data-and-backtest.md#taiwan-indices-dataset-and-symbol-boundaries).
 
 ### Keep Taiwan whole-lot and intraday odd-lot data separate
 
@@ -68,7 +68,15 @@ Use `subscribe_tick(symbol, odd_lot=True)` for intraday odd-lot quotes and `odd_
 
 When the same lot mode governs a trigger and an exit, pair the configured feed with `kgi.OddLot.Odd` or `kgi.OddLot.Common` and the corresponding quantity unit. The subscription flag is a boolean and the order flag is an enum. Use the explicit argument for each interface. Confirm the eligibility and data requirements of any supported cross-mode exit separately. See [orders](orders.md).
 
-In a display or report, label quote mode, source time, and whether data is pending, indicative, simulated, or stale when those distinctions matter. The [OCO case](web-oco-application.md) illustrates one use of separate streams.
+Label the quote mode, source time and pending, indicative, simulated or stale state when applicable.
+
+<a id="dual-streams"></a>
+
+### 同一標的訂整股和盤中零股，只有一路更新
+
+1. 依連線世代、標的、整零股和頻道分開比對訂閱呼叫、[訂閱事件](quote-events.md#subscription-result)、第一筆符合該模式的回呼、快取寫入、採用條件和實際畫面。回呼次數不能當作成交筆數。
+2. 若兩路都到達，查訂閱鍵與快取是否互相覆蓋、回呼分派是否遺漏，以及時間或模式判斷是否捨棄有效資料。若只有一路到達，從最早缺失的確認往前查參數、訂閱結果、配額與該路實際活動。
+3. 用兩組可辨識的合成事件或已遮蔽的錄製，分別重播單路、整股先到、零股先到。切換訂閱順序，驗證兩路各自更新、取消其中一路不影響另一路。只有一路資料時保留另一路待確認，不借價、不推定所有版本都不支援並存。
 
 ## US and domestic futures processed quotes
 
@@ -147,7 +155,7 @@ Check raw status codes against the target SDK and the public event page.
 
 ## Connection and subscription limits
 
-The public [Taiwan membership page](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/member), checked on 2026-11-13, lists:
+Check the current [Taiwan membership limits](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/member) before allocating connections. Verify these values for the target tier.
 
 | Tier | Maximum connections | Symbols per connection |
 | --- | --- | --- |

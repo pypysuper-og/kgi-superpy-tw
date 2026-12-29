@@ -6,7 +6,7 @@ Use the public function links below and [source verification](source-verificatio
 
 ## 台股交易與帳務查詢流程
 
-適用於台股作業前置、API 使用流程及參考筆記。官方功能頁於 2026-10-12 核對；以下區分 SDK 文件化介面與應用端的恢復責任。
+用於台股啟動、帳務查詢與恢復。分開核對 SDK 呼叫結果和應用程式後續應恢復的功能。
 
 ```mermaid
 flowchart TD
@@ -62,32 +62,23 @@ Use KGI's current platform-specific certificate setup and environment checks. Ce
 
 <a id="windows-ca"></a>
 
-### Windows 登入出現 `CoCreateInstance() fail!` 或「類別未登錄」
+### Windows 憑證元件、Login2 與簽章
 
-已安裝個人交易憑證，仍可能缺少 Python 程序能載入的凱基憑證元件。[回報案例 #1](https://github.com/pypysuper-og/kgi-superpy-tw/issues/1) 在調整 32／64 位元版本後恢復登入。這個錯誤也可能來自元件缺漏或註冊不完整。
+從同一程序最早失敗的步驟選擇檢查。憑證可見、COM 建立、原生呼叫返回、簽章成功和交易登入各有自己的判斷依據。
 
-1. 在實際執行 SuperPy 的終端機、IDE 或 Notebook 核心執行下列程式。核對解譯器與程序位元數，只在本機查看路徑。
+| 現象 | 檢查與處理 |
+| --- | --- |
+| `CoCreateInstance() fail!`、類別未登錄 | 查實際 Python 位元、橋接 DLL、元件註冊和執行身分。32 位元檢測通過不能證明 64 位元程序可載入元件。先確認元件缺漏或架構不符，再依官方指引與授權處理。 |
+| COM 建立成功，`Login2` 發生存取違例或寫入零位址 | 找出原生呼叫有沒有正常返回。對齊同一程序的原始例外、實際載入元件及 SDK 包裝層。2.1.4、2.1.5 的例外處理可能顯示通用重裝提示。提示本身無法定位故障元件。正常返回後的業務拒絕另查回傳狀態。 |
+| `CGPureSign=5010` | 核對用於簽章的身分類型及 `person_id` 從輸入到呼叫的轉換。身分證字號含英文字首時，先比對大小寫與前後空白。用合成資料驗證格式正確、大小寫不同和含空白的輸入。只修正已確認不符的格式，密碼與其他身分類型保持原值。若格式相符，查執行身分能否使用對應元件與憑證。 |
 
-   ```python
-   import struct
-   import sys
-   from importlib.metadata import version
+在[實際 Python 環境](diagnostics-support.md#locate)用 `struct.calcsize("P") * 8`（先 `import struct`）確認程序位元。[執行條件](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms)列出 64 位元 Windows 10 以上。2.1.4、2.1.5 的 Windows 交易橋接只附 `tradecom_windows_bridge64.dll`。核對 x64 Python 與[憑證支援元件](https://www.kgi.com.tw/zh-tw/product-overview/invest-with-us/login-voucher)的檢測結果。不得自行註冊未知 DLL、移除憑證或反覆嘗試登入。
 
-   print(sys.executable, sys.version.split()[0], struct.calcsize("P") * 8, "bit")
-   print("kgisuperpy", version("kgisuperpy"))
-   ```
-
-2. [SuperPy 執行條件](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/terms)列出 64 位元 Windows 10 以上版本。請同時確認使用 x64 Python。[kgisuperpy 2.1.5](https://pypi.org/project/kgisuperpy/2.1.5/#files) 與 [2.1.4](https://pypi.org/project/kgisuperpy/2.1.4/#files) 的 `pushClient/pyTradeCom.py` 都依程序位元數選擇交易橋接 DLL，兩版 wheel 都只附 x64 版 `tradecom_windows_bridge64.dll`。
-3. 到[凱基憑證中心](https://www.kgi.com.tw/zh-tw/product-overview/invest-with-us/login-voucher)核對「憑證支援元件下載工具」的 Windows 64 位元版及其檢測結果。只有 32 位元工具檢測通過，無法證明 64 位元程序可載入對應元件。[Windows 同一程序內的 DLL 必須匹配程序架構](https://learn.microsoft.com/en-us/windows/win32/winprog64/process-interoperability)。工具、瀏覽器元件和個人憑證要分開確認。
-4. 依官方指引修復後，重開原本的 Python 程序，在原先獲授權的環境確認登入及 CA 訊息。若仍失敗，提供已遮蔽個資的首個錯誤、Windows／Python／SDK 版本和檢測結果給凱基。避免自行註冊來路不明的 DLL 或刪除憑證。
+程式若只留下重裝提示，在遮蔽後保留最早失敗的類別和階段，離線對照元件建立失敗、呼叫例外、返回拒絕及成功路徑。只有在原環境獲准重驗後，才能確認簽章、登入和目標功能各自恢復到哪一步。Linux 改查[設定與簽章階段](aws-linux-deployment.md#linux-ca-errors)。
 
 ## Account activation and processing delay
 
-Account activation may be followed by platform account-information processing (帳戶資訊過檔). A reported case required waiting until the next day. Completing the application or local certificate setup does not imply immediate platform account readiness.
-
-Source and scope: a community-reported case dated 2026-09-05 attributed the preceding day's login failure to account processing and reported a successful next-day login/CA sequence. Its private login artifacts are not distributed here, so readers cannot independently verify that case from this repository. It is not a waiting-period statement verified in the public guide.
-
-The exact batch cutoff, whether “one day” means a calendar or business day, and a guaranteed 24-hour completion time are unspecified. Do not invent those details or generalize this case into a diagnosis for every login failure. Readiness is still confirmed using the official success sequence below.
+Check market eligibility, signed agreements and account processing (帳戶資訊過檔) separately from local certificate readiness. Verify the current login, CA and account results. Do not infer a fixed waiting period or diagnose a processing delay from a login failure alone.
 
 ## Login
 
@@ -172,7 +163,7 @@ The official login page states that account login and CA activation provide perm
 
 #### 先做不含帳密的 HTTPS 測試
 
-在同一個 Python 環境和網路執行。以下只測公開站台，不呼叫登入或 Token API。若要比對實際服務，請向凱基確認可匿名測試的同主機網址，勿貼入帶有 Token 或查詢參數的網址。
+在同一個 Python 環境和網路測試公開 HTTPS 站台，不呼叫登入或 Token API。只有確認可匿名測試時才比對實際服務的同主機網址，排除 Token、帳號及查詢參數。
 
 ```python
 import requests
@@ -200,9 +191,7 @@ for url in ("https://pypi.org/", "https://superpy.kgieworld.com.tw/"):
    truststore.inject_into_ssl()
    ```
 
-4. 先重跑 HTTPS 測試，再於已授權的環境重新啟動應用程式。分別確認 Token 取得、所需資料模組初始化、`SWQuote` 建立，以及訂閱後收到目標商品的新行情事件。公開回報只附去識別化的錯誤順序和版本，勿附 Token、憑證、帳密或完整日誌。
-
-[回報案例 #2](https://github.com/pypysuper-og/kgi-superpy-tw/issues/2) 使用 truststore 後確認 Token、MSMP、USMSMP 恢復。該案例未確認企業代理、SDK 版本或實際行情訂閱結果。若 Windows 也不信任該鏈，truststore 仍可能拒絕連線。
+4. 先重跑 HTTPS 測試，再於授權內重啟目標程式。分別驗證 Token 取得、所需資料物件建立、訂閱結果和第一筆可用行情是否到達原功能。離線用替身分開重播初始化中斷、Token 已取得但尚無行情、有效資料到達。Windows 本身不信任該憑證鏈時，切換到系統信任存放區仍可能失敗。
 
 ## Market selection
 

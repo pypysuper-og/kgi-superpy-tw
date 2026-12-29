@@ -73,7 +73,7 @@ Validate the units and meaning of `Qty` and `settle_currency` against the target
 
 ### Whole-account buying power
 
-The [2026-11-28 KGI announcement](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/announcements) directs callers of the [whole-account position detail API](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/accountStatement) to upgrade to 2.1.4. After selecting the intended sub-brokerage account, the documented U.S. query is `api.SubAccount.PositionDetailReport("US", "USD")`.
+For the [whole-account position detail API](https://superpy.kgieworld.com.tw/kgipythonapi/guide/us/accountStatement), follow the [SDK 2.1.4 migration](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/announcements). After selecting the intended sub-brokerage account, use `api.SubAccount.PositionDetailReport("US", "USD")` for the documented U.S. query.
 
 | Version | Input contract | Result schema |
 | --- | --- | --- |

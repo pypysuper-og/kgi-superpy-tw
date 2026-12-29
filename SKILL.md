@@ -1,13 +1,25 @@
 ---
 name: kgi-superpy-tw
-description: Develop, explain, review, and debug KGI SuperPy (kgisuperpy) integrations, application state/module interactions, and trading UI/UX for Taiwan stocks, US sub-brokerage, domestic futures/options, and overseas futures/options. Guide offline simulation and strategy lifecycle tests (模擬測試、停損停利、離線重播) with optional superpy-test-data. Cover MCP tool design, agent permissions, proposal approval and timeout recovery (工作台授權、提案核准、逾時查詢). Cover deployment on AWS EC2 and Ubuntu, Windows RDP via xrdp, Linux CA setup and GTK desktop apps. Use for 內建校時, quiet markets, quote delay, reconnects, 新單拒單 and 流水號. Use practical cases for requirements, capability discovery, debugging, verification and delivery. Compare brokerage APIs and create technical notes when requested. Use for SuperPy, kgisuperpy, KGI Python API, 凱基 Python API and related trading workflows. Exclude unrelated UI design, general broker rankings and strategy profitability advice.
+description: Develop, review and troubleshoot KGI SuperPy (kgisuperpy, 凱基 Python API) for Taiwan securities, US sub-brokerage and domestic or overseas futures/options. Use for 登入失敗、憑證簽章、行情延遲與重連、錯誤碼、拒單、委託與成交對帳, market data, backtests, offline strategy replay (模擬測試、停損停利), trading UI, application state, MCP permissions, AWS/Linux deployment and API comparisons. Exclude unrelated UI work, broker rankings and strategy profitability advice.
 metadata:
-  version: "1.42.1"
+  version: "1.43.0"
 ---
 
 # KGI SuperPy API
 
-This is a community-maintained skill, not an official KGI product. Use the relevant development references alongside the official website and evidence from the target SDK version. Reference notes are not a guarantee of current compatibility; follow [source verification](references/source-verification.md) when a contract needs confirmation. The identifier `kgi-superpy-tw` is retained for existing invocations; coverage includes all four markets.
+依市場、操作和實際 SDK 版本選讀。單一 API 查詢或局部修改直接處理。這是社群維護的開發指引，遇到介面差異時[核對目標版本](references/source-verification.md)。用使用者的語言說明，保留 API、欄位和資料表原名。
+
+## 排查異常
+
+先從現有程式、執行環境和已遮蔽紀錄找出最後成功與第一個異常的步驟。在授權範圍內修正，重播原條件並確認功能恢復。故障點仍不明時，從[定位失敗點](references/diagnostics-support.md#locate)開始。
+
+| 症狀 | 先查 |
+| --- | --- |
+| 登入或簽章失敗 | [Windows 元件、Login2、5010](references/session.md#windows-ca) 或 [Linux 5005、5902](references/aws-linux-deployment.md#linux-ca-errors)。CA 通過卻缺 `SWQuote`，查 [TLS 與 Token](references/session.md#https-token)。 |
+| 行情缺一路、價格不動、重連後畫面沒更新 | [整股與零股分流](references/quotes.md#dual-streams) · [區分安靜、延遲與斷線](references/cases/quiet-market.md) · [恢復監控](references/application-state-models.md#resume) |
+| 台股收單後沒有書號、拒單後又有成交 | [辨識 6002 所在欄位](references/order-lifecycle.md#tw-receipt) · [核對請求、原單和成交](references/cases/tw-rejected-request.md) |
+| 成交重複、撤單後仍有成交、美股單號晚到 | [台股逐筆識別](references/taiwan-daily-rules.md#execution-report-identity) · [撤單終態](references/order-lifecycle.md#cancel-outcome) · [美股回報與對帳](references/us-order-diagnostics.md) |
+| 有持股卻不能動用、查得到資料但結果不對 | [歸屬、在途單與可用量](references/application-state-models.md#allocation) · [資料覆蓋與權限](references/data-and-backtest.md#coverage) |
 
 ## Choose the market before the API
 
@@ -31,49 +43,22 @@ All facade names are on `api`. Do not construct names by analogy. Read only the 
 | `api.Data.get_snapshot(50)` | Taiwan snapshot lookup uses `api.Data.get_snapshots(["0050"])`. Preserve leading zeros at input. |
 | `api.Account.get_cash()` | [Taiwan accounting](references/accounts.md#cash-balance) documents settlement and statement queries. Neither supplies the current bank balance. |
 
-## Reference routing
+## 依工作選讀
 
-- 內建校時, NTP, clock skew, quote age, sleep/resume or OS time changes: [application clock best practices](references/market-clock.md). Keep exchange timestamps, corrected market time, raw receive time and monotonic deadlines distinct. A time check cannot repair a stream gap or confer trading authority.
+- **環境與帳戶**　[安裝、登入、選帳與登出](references/session.md) · [台股流程](references/session.md#tw-workflow) · [AWS EC2、Ubuntu、xrdp、Linux CA 與桌面程式](references/aws-linux-deployment.md)
+- **委託**　[台股委託生命週期](references/order-lifecycle.md) · [信用當沖](references/taiwan-daily-rules.md#credit-day-trade) · [融券價格限制與恢復改價](references/taiwan-daily-rules.md#short-sale-price-restriction) · [美股原單與補檔](references/us-order-diagnostics.md)
+- **台股商品檔**　依 [08:00 台北時間更新規則](references/taiwan-daily-rules.md#contract-refresh)檢查應用程式實際取得商品檔的時間。若在今日 08:00 前取得，或取得時間不明，於 08:00 起重新取得。快取命中不算重新取得，不以 `update_date` 單獨排除商品。
+- **行情與時間**　[訂閱、取消、欄位與配額](references/quotes.md) · [事件與錯誤碼](references/quote-events.md) · [內建校時、NTP、休眠喚醒與時間偏差](references/market-clock.md)
+- **資料與回測**　[Data、指數代碼、MSMP、回測](references/data-and-backtest.md) · [類股排名、成分股、內外盤比及金流](references/data-and-backtest.md#taiwan-sector-and-stock-flow)
+- **應用開發**　[依情境選擇處理方式](references/practical-development.md) · [狀態與模組](references/application-state-models.md) · [需求與操作限制](references/human-agent-development.md) · [能力查核與串接驗證](references/integration-engineering-workflow.md) · [記錄與遮蔽](references/diagnostics-support.md#logging)
+- **工作台與介面**　[交易操作與恢復](references/trading-uiux.md) · [前端配置、回饋與更新](references/frontend-evolution.md) · [本機 Web OCO](references/web-oco-application.md) · [MCP 權限、提案核准與逾時查回](references/agent-mcp-design.md)。純 SDK 操作不需加入 MCP。
+- **離線測試**　[策略模擬、停損停利與行情觸發](references/simulation-testing.md) · [可執行範例](examples/strategy_replay.py) · [選用 superpy-test-data](references/offline-data.md) · [重播與結果判讀](references/testing-and-replay.md)。依策略實際發出的請求模擬回報，另驗證不應觸發的情形。缺少外部資料可用內建範例。
+- **跨 API 比較與文件**　[核對欄位、技術說明及交付格式](references/technical-notes.md) · [官方介面索引](references/official-index.md)
 
-- SuperPy on AWS EC2 or Ubuntu, Windows remote access, Linux certificate setup and GTK/WebKitGTK desktops: [AWS and Linux deployment](references/aws-linux-deployment.md). Separate infrastructure access, CA configuration, broker login, account selection and trading permissions.
-- Installation, eligibility, CA, simulation, login, account selection and logout: [session](references/session.md). For `CoCreateInstance` or 類別未登錄, check [Windows component bitness](references/session.md#windows-ca). For SSL errors, failed Token retrieval or missing `SWQuote`, trace [HTTPS and quote initialization](references/session.md#https-token).
-- For Taiwan startup, usage-flow diagrams or workflow reference notes, read the [Taiwan workflow](references/session.md#tw-workflow). Separate account inspection from account selection, account queries from trading callbacks, and normal use from reconnect/logout.
-- For a SuperPy app exposing tools to an AI agent over MCP, read [MCP design for SuperPy applications](references/agent-mcp-design.md). Separate discovery, permission, readiness and owner approval. Trace delayed results to the original request. Use the [workspace and grant](references/cases/mcp-authorization-lifecycle.md) or [delayed preview and ledger](references/cases/mcp-delayed-result.md) case when relevant. Ordinary SDK calls need no MCP layer.
-- Designing or improving a SuperPy interface: [trading application UX](references/trading-uiux.md). Select the patterns the workflow needs, including feedback during operations, clear account and data status, contextual help, relevant audit evidence, and recovery. Preserve the user's strategy, platform and execution policy. A small API script does not need a workbench.
-- Implementing OCO-specific persistent units, inventory reconciliation or reminder behavior in a local Web application: [Web OCO application example](references/web-oco-application.md). Use its design choices within the case's stated scope. For other interfaces, choose relevant patterns from the UX guide.
-- Substantive application design, state ownership, cross-module interactions, or a practical failure case: [practical development index](references/practical-development.md) and its [state/module model](references/application-state-models.md). Select only the relevant case: [delayed US identity](references/cases/us-delayed-identity.md), [cancel with late fill](references/cases/oco-cancel-late-fill.md), or [observation before exit eligibility](references/cases/observe-before-eligibility.md). These are application patterns and synthetic seams, not new SDK contracts.
-- When a material assumption, product intention or verification decision needs a useful engineering second look: [human-agent development partner](references/human-agent-development.md). Its questions support the current developer's decisions; a short script or mechanical edit keeps its direct path. For material requirements or a capability, debugging, verification or delivery seam in that integration, select the relevant part of [integration engineering decisions](references/integration-engineering-workflow.md); its optional tools do not create new dependencies or phases.
-- Frontend design choices for trading tools and real-time monitors: [frontend evolution](references/frontend-evolution.md), alongside the existing UX contracts. Use it for progressive disclosure, asynchronous progress, consistent summary and detail views, stable layouts, display update cadence, recovery messages and isolated original-UI demonstrations.
-- For feature regression or a strategy lifecycle (模擬測試、停損停利、行情觸發、紙上交易), use [simulation testing](references/simulation-testing.md) and the [offline strategy example](examples/strategy_replay.py). Drive the real decision logic with quotes. Respond only to emitted requests, check no-action cases and reconcile fills separately. Keep synthetic trigger tests separate from fill probability and live execution.
-- For replay boundaries, interpreting synthetic versus live evidence or evaluating Skill changes, see [testing and replay](references/testing-and-replay.md).
-- For offline Taiwan equity or US sub-brokerage fixtures, order reports and event replay (台股、美股複委託、離線模擬、測試資料), read the [optional SuperPy Test Data Library guide](references/offline-data.md). Find a local catalog first. If missing, offer the separate package or built-in examples. Never switch to live trading for an offline test.
-- Correlated operation/result logs, hidden-launch diagnostics, support bundles and agent troubleshooting: [diagnostics and support](references/diagnostics-support.md).
-- Taiwan order IDs, acknowledgement latency, pending-only diagnosis and SDK logging: [order lifecycle](references/order-lifecycle.md). For identical partial fills or duplicate Deal callbacks, use [execution report identity](references/taiwan-daily-rules.md#execution-report-identity).
-- US sub-brokerage missing identifiers, empty cache states, rejection scenarios, automatic/manual reconciliation, fill-time quality, settlement changes, cancellation confirmation and explicit user retries: [US order diagnostics](references/us-order-diagnostics.md). Distinguish callback, SDK cache, broker reports and the application's ledger; read this reference for callback-driven Trade updates, the same-day OrderReport scope and freshness limits.
-- Quote methods, payloads, subscription keys and quotas: [quotes](references/quotes.md).
-- Comparing another brokerage API with SuperPy, finding equivalent fields across multiple methods, or turning findings into technical notes: [API comparison and technical notes](references/technical-notes.md). Select the requested format, cite official sources, and include examples where they help explain a contract. Verify navigation and destinations when delivering a linked HTML or PDF reference.
-- Quote event enums, error codes and recovery policies: [quote events](references/quote-events.md).
-- Historical data, Taiwan index dataset/symbol differences, MSMP conversion, freshness and backtesting: [data and backtest](references/data-and-backtest.md).
-- For Taiwan sector rankings, constituent heatmaps, 內外盤比 or 個股金流, check [sector and stock flow](references/data-and-backtest.md#taiwan-sector-and-stock-flow) before promising historical coverage or a matching formula.
-- Taiwan stock contracts (`Order.contract`, 商品檔): apply the [08:00 Taipei refresh rule](references/taiwan-daily-rules.md#contract-refresh) by default. Check when the application successfully obtained the data. If earlier than 08:00 today or unknown, fetch again at or after the cutoff. Do not reject a symbol for its `update_date` or count a cache hit as a new fetch.
-- Taiwan daily product rules, price limits, cache refresh policies and per-operation checks: [daily data and operation guards](references/taiwan-daily-rules.md). For intraday margin/short offsets and restarting automatic repricing after a short-sale price rejection, read [credit day trading](references/taiwan-daily-rules.md#credit-day-trade) and [short-sale price restrictions](references/taiwan-daily-rules.md#short-sale-price-restriction).
-- Source selection, version-specific evidence and unresolved contracts: [source verification](references/source-verification.md).
-- Original Taiwan website links for refresh: [official index](references/official-index.md).
+## 修改應用程式
 
-Answer in the user's language while preserving API spelling and dataset names exactly. Verify the affected signature, enum or version when sources conflict; do not invent a resolution or describe unverified material as publicly documented.
-
-## Practical engineering partner
-
-For material SuperPy design, debugging and acceptance decisions, quietly apply these case-derived prompts within the current work; surface a short suggestion when it changes the next useful action:
-
-- [新單拒絕與成交歸屬](references/cases/tw-rejected-request.md)　用戶端以券商回報可靠為設計前提。按操作和流水號核對請求，按委託書號核對原單。明確被拒的新單未成單，後續另下的委託獨立處理。結果未明、刪改單失敗、回報晚到各自判斷。先驗證交易流程能否發生該衝突，再決定是否需要防護。
-- [行情安靜與時間檢查](references/cases/quiet-market.md)　個股沒有新成交或五檔變化，不能據此判定斷線。分開檢查資料到達延遲、處理延遲與更新間隔。依每個動作實際需要的資料限制操作，保留最後有效值和可接續的歷史。
-- Start from the intended user result and the confirmed missing-data policy. Ask what a guard actually protects and whether its field is direct evidence. Preserve already confirmed fills; when continued observation is part of the agreed job, gate the new effects that depend on missing data. Establish the behavioral change and its existing authority before moving a guard; ask only if a material product or authority decision remains unresolved.
-- When facts conflict with presentation, an effect relies on indirect evidence, or a requested design crosses modules, locate the affected facts, intent, eligibility, effect progress and projection owners. Inspect only the quantities, reservations, time or generations that govern that transition, and preserve the developer's confirmed position/cost policy.
-- Follow the real input-to-result path and its continuation: reconnect must restore monitoring, and an operation demonstration must exercise maintained controls. Validate the cheapest meaningful counterexample and a valid continuation.
-- Prefer the smallest coherent change. Localize a safely identifiable conflict to its real dependents, retain shared-resource guards, and preserve existing authorization and user stops. A justified no-change decision is useful.
-
-Use these as situational judgment, not a mandatory checklist, persona impersonation, extra agent call, new approval loop or full state inventory. Ask only for material unresolved product/authority choices; investigate engineering facts directly. Details and example prompts are in the [development partner guide](references/human-agent-development.md).
+- 先核對原本要完成的操作與已確認的策略。區分已發生的事實、部位歸屬、動作資格和畫面呈現。保留已確認的成交、成本政策與人工停止。把異常限制在真正受影響的動作，仍要檢查共用資源與預留量。
+- 沿原本的輸入、回呼、決策和輸出驗證。改動限制條件時，確認異常被擋、正常操作能完成、條件補齊後能繼續。區分離線驗證與目標環境的實際結果。
 
 ## Development invariants
 
@@ -89,10 +74,4 @@ Use these as situational judgment, not a mandatory checklist, persona impersonat
 - Keep Taiwan whole-lot and intraday odd-lot quote streams, order modes and quantity units explicit through monitoring and recovery. Use the mode required by the operation and surface missing data for that mode. See [quote separation](references/quotes.md#keep-taiwan-whole-lot-and-intraday-odd-lot-data-separate) and [orders](references/orders.md).
 - Processed quote events, `SWQuote` events and order events have different fields. Raw `SWMarketData.data_type` identifies the updated group; other values may be stale from the prior update.
 - Read exact dataset names and arguments from the appropriate `get_table()` catalog. Quote/Order product catalogs do not define the entire Data/index universe, and a Data symbol does not establish Quote acceptance. MSMP table names are not subscription symbols. Historical update schedules are expected processing times, not proof of freshness or an SLA.
-- Keep documented behavior, document contradictions, version-specific runtime evidence and user-confirmed experience separate. The one-day account-processing observation remains in [session](references/session.md). For a current/latest claim, verify the official source and installed version.
-
-## Documentation baseline
-
-Start with [SDK 2.1.5](references/source-verification.md#sdk-215) for Deal `reportseq` and futures create inputs. Verify the target version. In Taiwan, distinguish `seqno` (request), `order_id` (order) and [`reportseq` (execution)](references/taiwan-daily-rules.md#execution-report-identity). Before generating an order, check the [Taiwan session and lot mode](references/orders.md#tw-session), [domestic position effect](references/domestic-futures.md#orders) or [overseas day trade flag](references/overseas-futures.md#selection-contracts-and-create-inputs) as applicable.
-
-For older deployments, retain the [US buying-power migration](references/us-stocks.md#whole-account-buying-power), [Taiwan daily rules](references/taiwan-daily-rules.md) and [data coverage limits](references/data-and-backtest.md) for the version in use. See [release history](https://github.com/pypysuper-og/kgi-superpy-tw/releases) for earlier changes. Historical evaluations apply to their original candidates.
+- For version-specific inputs and Deal `reportseq`, check [SDK 2.1.5 and compatibility](references/source-verification.md#sdk-215). Before generating orders verify the [Taiwan session and lot mode](references/orders.md#tw-session), [US buying-power query](references/us-stocks.md#whole-account-buying-power), [domestic position effect](references/domestic-futures.md#orders) or [overseas day trade flag](references/overseas-futures.md#selection-contracts-and-create-inputs).

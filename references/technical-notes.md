@@ -70,22 +70,3 @@
 | 原始行情的新成交資訊與試撮 | [`SWQuote`](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/swQuoteSubscribe) 的 `SWMarketData` 先看 `data_type == 2`（MatchInfo），再看 `simtrade`。其他資料類型可能保留前次成交欄位，不以價格仍有值判斷新成交。 |
 
 回呼註冊參見 [Quote set_callback](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/quoteSetCB) 與 [SWQuote set_callback](https://superpy.kgieworld.com.tw/kgipythonapi/guide/tw/swQuoteSetCB)。`simtrade` 是試撮標記；登入的 `simulation` 是另一個設定。
-
-## 可直接使用的提問
-
-功能查證：
-
-```text
-請使用 $kgi-superpy-tw，讀取這個同業官方 API 網址，
-確認 SuperPy 如何判斷相同能力；若分散在不同方法或欄位，請整理使用方式。
-依實際語意對照，附 SuperPy 官方功能連結。這次只回答，不產生文件。
-```
-
-技術筆記：
-
-```text
-請使用 $kgi-superpy-tw，將已查證的功能整理成精簡繁中 SuperPy 技術筆記。
-只寫 SuperPy 使用方式，不加入同業對照、未對應功能或內部筆記。
-附簡易 Python 範例、語法上色與官方功能完整網址，先做 HTML 再轉 PDF。
-產物放在我指定的目錄，沿用既有同主題文件，檢查 PDF 每頁與連結後交付。
-```
