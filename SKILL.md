@@ -2,7 +2,7 @@
 name: kgi-superpy-tw
 description: Develop, review and troubleshoot KGI SuperPy (kgisuperpy, 凱基 Python API) for Taiwan securities, US sub-brokerage and domestic or overseas futures/options. Use for 登入失敗、憑證簽章、行情延遲與重連、錯誤碼、拒單、委託與成交對帳, market data, backtests, offline strategy replay (模擬測試、停損停利), trading UI, application state, MCP permissions, AWS/Linux deployment and API comparisons. Exclude unrelated UI work, broker rankings and strategy profitability advice.
 metadata:
-  version: "1.44.1"
+  version: "1.44.0"
 ---
 
 # KGI SuperPy API
