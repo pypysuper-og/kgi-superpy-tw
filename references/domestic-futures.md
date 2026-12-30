@@ -2,6 +2,8 @@
 
 Start from the [public domestic futures index](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/member). Session and CA requirements are in [session](session.md); quotes/history in [quotes](quotes.md) and [data](data-and-backtest.md).
 
+For TAIFEX index futures ticks, [distinguish the product, contract and cancellation key](quotes.md#txf-ticks). A `TXF` subscription may deliver `TXFA7`. Confirm the intended order contract separately.
+
 ## Orders
 
 `api.set_FutAccount(account)` initializes `FutOrder` and `FutAccount`. Register `api.FutOrder.set_event(callback)` before an authorized operation. Callback takes one Event.

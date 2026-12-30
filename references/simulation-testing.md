@@ -62,6 +62,8 @@ for last, expected in [("100.50", []), ("103.50", ["take-profit"]), ("97.40", ["
 
 ## 接上選用資料庫
 
+若要驗證台指期訂閱後帶月份的回呼，請用[期貨行情案例](offline-data.md#fut-txf)。以下策略範例處理台股及美股。
+
 已依[離線案例指引](offline-data.md)確認來源後，省略 `--builtin` 讓程式尋找本機資料庫，或用 `--root` 指定含 `catalog.json` 的資料夾。以下指令各跑五種行情路徑。
 
 ```sh

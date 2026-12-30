@@ -92,6 +92,23 @@ Label the quote mode, source time and pending, indicative, simulated or stale st
 
 `USQuote` setters: `set_cb_tick`, `set_cb_bidask`, `set_cb_kbar`, `set_cb_event`. `FutQuote` setters: `set_cb_tick`, `set_cb_bidask`, `set_cb_event`; no futures `subscribe_kbar` or `set_cb_kbar` established here. A combined subscription does not establish a processed `set_cb_all` method. Do not invent it.
 
+<a id="txf-ticks"></a>
+
+### 台指期訂閱成功，為什麼程式一直等不到首筆？
+
+[凱基的國內期貨逐筆範例](https://superpy.kgieworld.com.tw/kgipythonapi/guide/fut/quoteSubscribeTick)使用 `api.FutQuote.subscribe_tick("TXF")`，回呼範例卻是 `symbol="TXFL5"`。同樣的訂閱也可能收到 `TXFA7`。後兩碼含月份與年份資訊，會隨合約改變。不要把範例寫死成這個月的代碼。
+
+| 何時 | 用哪個值 | 用途 |
+| --- | --- | --- |
+| 設定回呼並訂閱 | `api.FutQuote.set_cb_tick(on_tick)`，再用 `subscribe_tick("TXF")` | 用商品代碼建立追蹤 |
+| 收到 `Tick_Future_v0` | 例如 `tick.symbol == "TXFA7"` | 保留完整合約代碼、價格、口數與接收順序 |
+| 最後一個讀者停止 | 同一個 `FutQuote` 實例的 `get_subscriptions()` 實際列出的鍵，例如 `qtTickv0.TWFuture.TXF` | 將原鍵交給 `unsubscribe(key)` |
+
+1. 先比較原始回呼筆數與篩選後筆數。兩者若分別為 3 和 0，先檢查是否寫了 `tick.symbol == "TXF"`。訂閱成功後沒有新成交，也可能暫時安靜。
+2. 只在該實例已有 `TXF` 逐筆訂閱時辨認對應的合約。可用 `re.fullmatch(r"TXF[A-L][0-9]", symbol)` 辨識這類月份格式，再核對合約資料。只比前三碼會誤收近似代碼。此格式檢查不能判定到期日或可交易性。
+3. 各月份分開保存。若程式只追蹤一個月份，首次辨認後保留對應，看到不同月份要提示核對，再決定如何切換。不要將兩個月份的價格和累計量接在一起，也不要用回呼的合約代替使用者指定的下單合約。
+4. 這條規則限於 `FutQuote` 的台指期逐筆行情。原始 `SWQuote`、其他市場或其他回呼種類各按自己的契約處理。可用[四組合成案例](offline-data.md#fut-txf)重播正常收訊、混入其他代碼、換月與夜盤間隔。
+
 ## Cancel a processed subscription
 
 All three processed facades have `get_subscriptions()`, `unsubscribe(key)`, and `unsubscribe_all()`. Use the exact key returned by the same instance after its consumers release the subscription. Reserve `unsubscribe_all()` for an operation that intentionally removes every subscription from that instance, such as shutting down a dedicated quote session.

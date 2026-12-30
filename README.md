@@ -111,6 +111,7 @@ python -m pip install kgisuperpy
 | 憑證看得到，仍無法登入 | [Windows 元件與簽章](references/session.md#windows-ca) · [Linux 設定與讀取](references/aws-linux-deployment.md#linux-ca-errors) |
 | CA 通過但缺行情物件 | [HTTPS、Token 與初始化](references/session.md#https-token) |
 | 整股與零股只更新一路，或畫面停住 | [訂閱分流](references/quotes.md#dual-streams) · [行情時效與重連](references/cases/quiet-market.md) |
+| 訂閱台指期 `TXF` 後畫面沒有行情 | [核對回呼的合約月份與取消鍵](references/quotes.md#txf-ticks) · [用合成行情重播](references/offline-data.md#fut-txf) |
 | 委託沒有書號，或相同成交看起來重複 | [收單與後續回報](references/order-lifecycle.md#tw-receipt) · [逐筆成交核對](references/taiwan-daily-rules.md#execution-report-identity) |
 | 持股總量正確但可用數量不同 | [持股歸屬、預留量與在途單](references/application-state-models.md#allocation) |
 | 圖表範圍不完整，或工作台預覽逾時 | [資料覆蓋](references/data-and-backtest.md#coverage) · [查回原操作](references/cases/mcp-delayed-result.md) |
@@ -138,6 +139,7 @@ python -m pip install kgisuperpy
 | --- | --- |
 | 安裝、資格、憑證、登入與選帳號 | [Session 與環境](references/session.md) |
 | 不登入先測試行情、策略、委託與庫存 | [模擬測試實作](references/simulation-testing.md) · [離線案例選用與驗證](references/offline-data.md) · [測試資料庫](https://github.com/pypysuper-og/superpy-test-data) |
+| 想透過對話查庫存、追蹤行情或準備委託 | 另行安裝 [SuperPy MCP Lab](https://github.com/pypysuper-og/superpy-mcp-lab)，可先離線試用這個社群預覽版。安裝 Skill 不會自動啟動 MCP 或登入。 |
 | 雲端部署與 Linux 桌面 | [AWS CLI、Ubuntu、Windows 遠端桌面、憑證與 GTK 介面](references/aws-linux-deployment.md) |
 | 台股下單與帳務 | [委託 API](references/orders.md) · [帳務 API](references/accounts.md) |
 | 請求、委託與成交如何核對 | [委託生命週期](references/order-lifecycle.md) · [拒單與流水號](references/cases/tw-rejected-request.md) |

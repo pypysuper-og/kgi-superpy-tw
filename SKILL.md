@@ -2,7 +2,7 @@
 name: kgi-superpy-tw
 description: Develop, review and troubleshoot KGI SuperPy (kgisuperpy, 凱基 Python API) for Taiwan securities, US sub-brokerage and domestic or overseas futures/options. Use for 登入失敗、憑證簽章、行情延遲與重連、錯誤碼、拒單、委託與成交對帳, market data, backtests, offline strategy replay (模擬測試、停損停利), trading UI, application state, MCP permissions, AWS/Linux deployment and API comparisons. Exclude unrelated UI work, broker rankings and strategy profitability advice.
 metadata:
-  version: "1.43.0"
+  version: "1.44.0"
 ---
 
 # KGI SuperPy API
@@ -17,6 +17,8 @@ metadata:
 | --- | --- |
 | 登入或簽章失敗 | [Windows 元件、Login2、5010](references/session.md#windows-ca) 或 [Linux 5005、5902](references/aws-linux-deployment.md#linux-ca-errors)。CA 通過卻缺 `SWQuote`，查 [TLS 與 Token](references/session.md#https-token)。 |
 | 行情缺一路、價格不動、重連後畫面沒更新 | [整股與零股分流](references/quotes.md#dual-streams) · [區分安靜、延遲與斷線](references/cases/quiet-market.md) · [恢復監控](references/application-state-models.md#resume) |
+| 台指期訂閱成功卻收不到，或 `TXF` 回來變成 `TXFA7` | [商品、回呼合約與取消鍵](references/quotes.md#txf-ticks) · [離線重播](references/offline-data.md#fut-txf) |
+| 想讓 Agent 直接連接 SuperPy，或在找可安裝的 MCP | [SuperPy MCP Lab 社群預覽版](https://github.com/pypysuper-og/superpy-mcp-lab) · [連線前先檢查](references/agent-mcp-design.md#superpy-mcp-lab)。Skill 與 MCP 分開安裝。 |
 | 台股收單後沒有書號、拒單後又有成交 | [辨識 6002 所在欄位](references/order-lifecycle.md#tw-receipt) · [核對請求、原單和成交](references/cases/tw-rejected-request.md) |
 | 成交重複、撤單後仍有成交、美股單號晚到 | [台股逐筆識別](references/taiwan-daily-rules.md#execution-report-identity) · [撤單終態](references/order-lifecycle.md#cancel-outcome) · [美股回報與對帳](references/us-order-diagnostics.md) |
 | 有持股卻不能動用、查得到資料但結果不對 | [歸屬、在途單與可用量](references/application-state-models.md#allocation) · [資料覆蓋與權限](references/data-and-backtest.md#coverage) |

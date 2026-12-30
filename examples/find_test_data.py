@@ -25,7 +25,7 @@ def find_root(explicit=None):
                     and doc.get("schema") == 1 and doc.get("boundary") == "normalized"
                     and isinstance(doc.get("version"), str) and isinstance(doc.get("cases"), list)
                     and all(isinstance(row, dict) and isinstance(row.get("id"), str)
-                            and isinstance(row.get("title"), str) and row.get("market") in ("TW", "US")
+                            and isinstance(row.get("title"), str) and row.get("market") in ("TW", "US", "FUT")
                             and isinstance(row.get("tags"), list) for row in doc["cases"])):
                 return root.resolve(), doc
     return None, None
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--root")
-    cli.add_argument("--market", type=str.upper, choices=["US", "TW"])
+    cli.add_argument("--market", type=str.upper, choices=["US", "TW", "FUT"])
     cli.add_argument("--tag")
     args = cli.parse_args()
     try:
