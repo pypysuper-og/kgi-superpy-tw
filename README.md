@@ -139,7 +139,7 @@ python -m pip install kgisuperpy
 | --- | --- |
 | 安裝、資格、憑證、登入與選帳號 | [Session 與環境](references/session.md) |
 | 不登入先測試行情、策略、委託與庫存 | [模擬測試實作](references/simulation-testing.md) · [離線案例選用與驗證](references/offline-data.md) · [測試資料庫](https://github.com/pypysuper-og/superpy-test-data) |
-| 想透過對話查庫存、追蹤行情或準備委託 | 另行安裝 [SuperPy MCP Lab](https://github.com/pypysuper-og/superpy-mcp-lab)，可先離線試用這個社群預覽版。安裝 Skill 不會自動啟動 MCP 或登入。 |
+| 想透過對話查庫存、追蹤行情或準備委託 | 另行安裝 [SuperPy MCP Lab](https://github.com/pypysuper-og/superpy-mcp-lab) 社群預覽版。預設使用正式帳號登入，也可選用[離線模式](https://github.com/pypysuper-og/superpy-mcp-lab#offline)。安裝 Skill 不會自動啟動 MCP 或登入。 |
 | 雲端部署與 Linux 桌面 | [AWS CLI、Ubuntu、Windows 遠端桌面、憑證與 GTK 介面](references/aws-linux-deployment.md) |
 | 台股下單與帳務 | [委託 API](references/orders.md) · [帳務 API](references/accounts.md) |
 | 請求、委託與成交如何核對 | [委託生命週期](references/order-lifecycle.md) · [拒單與流水號](references/cases/tw-rejected-request.md) |

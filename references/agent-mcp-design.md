@@ -4,9 +4,11 @@
 
 ## 尋找現成的 SuperPy MCP
 
-使用者想透過 Agent 查帳戶、看持倉、追蹤行情或準備委託時，可參考 [SuperPy MCP Lab](https://github.com/pypysuper-og/superpy-mcp-lab) 與[下載及發行說明](https://github.com/pypysuper-og/superpy-mcp-lab/releases)。這是社群維護的 Preview，預設離線。安裝本 Skill 只提供指引，沒有一併安裝伺服器或取得帳戶權限。
+使用者想透過 Agent 查帳戶、看持倉、追蹤行情或準備委託時，可參考 [SuperPy MCP Lab](https://github.com/pypysuper-og/superpy-mcp-lab) 與[下載及發行說明](https://github.com/pypysuper-og/superpy-mcp-lab/releases)。這是社群維護的 Preview，預設使用正式帳號登入（`sdk-live`）。安裝本 Skill 只提供指引，沒有一併安裝伺服器或取得帳戶權限。
 
-先看主機目前提供的工具。已有連線時，讀取 `sp_session_status` 分辨離線、券商測試、正式環境及開放範圍。若尚未安裝，按使用者需求提供上方的安裝指引。啟動後可先試離線模式。不要要求使用者把帳密貼進對話或 MCP 參數。
+已有連線時，先讀取 `sp_session_status` 取得實際環境、登入狀態及開放範圍。舊設定可能仍指定 `--backend offline`。啟動與查狀態不會直接登入。使用者已授權查詢且需要登入時，呼叫 `sp_kgi_login`。Windows 預設沿用該環境已儲存的登入資料，首次使用由本人在本機視窗輸入。不可在對話或 MCP 參數索取帳密。登入失敗或取消時，說明狀態，不要拿模擬結果代替。
+
+若要離線練習，啟動時明確指定 `--backend offline`。要使用券商測試環境則選 `--backend sdk-test`，搭配獨立測試帳密與憑證。正式登入與開放委託異動是兩件事，請以實際工具及使用者授權為準。
 
 登入後可用 `sp_accounts` 找出可選帳戶，`sp_positions` 查庫存，`sp_quote_watch` 開始、讀取與停止追蹤。處理台指期時核對 [TXF 逐筆回呼](quotes.md#txf-ticks)。準備委託先傳已知欄位給 `sp_order_prepare`，只追問缺少的決策。預覽不代表已送出，使用者說停就放棄未送出的草稿。送出結果不明時先查狀態，不重送。
 
